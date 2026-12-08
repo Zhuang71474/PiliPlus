@@ -64,7 +64,7 @@ jobs:
             lib/pages/video/introduction/ugc/view.dart
 
       - name: Unit Tests (V2 Parity & Quality Analyzer)
-        run: flutter test --no-pub test/bb_pro/v2_scoring_test.dart
+        run: dart --packages=.dart_tool/package_config.json test/bb_pro/v2_scoring_test.dart
 
       - name: Write Signing Key (Optional)
         run: |
@@ -91,7 +91,13 @@ jobs:
       - name: Rename APK
         shell: bash
         run: |
-          mv build/app/outputs/flutter-apk/app-release.apk "PiliPlus_BBPro_${{ env.version }}_arm64-v8a.apk"
+          APK=$(ls build/app/outputs/flutter-apk/app-*release.apk build/app/outputs/flutter-apk/app-release.apk 2>/dev/null | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "No release APK found!"
+            ls -la build/app/outputs/flutter-apk/
+            exit 1
+          fi
+          mv "$APK" "PiliPlus_BBPro_${{ env.version }}_arm64-v8a.apk"
 
       - name: Upload arm64-v8a APK Artifact
         uses: actions/upload-artifact@v7
