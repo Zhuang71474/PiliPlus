@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:PiliPlus/bb_pro/inspect_service.dart';
 import 'package:PiliPlus/bb_pro/quality_analyzer.dart';
+import 'package:PiliPlus/bb_pro/v2_scoring.dart';
 import 'package:PiliPlus/models_new/video/video_detail/data.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/recommend_filter.dart';
@@ -13,8 +14,25 @@ import 'package:material_ui/material_ui.dart';
 class _BbToneColors {
   final Color bg;
   final Color fg;
+  final Color? border;
 
-  const _BbToneColors(this.bg, this.fg);
+  const _BbToneColors(this.bg, this.fg, [this.border]);
+}
+
+String _displayVerdictLabel(BbEngagementReport report, V2ScoreResult v2) {
+  final effective = resolveEffectiveVerdict(report, v2);
+  if (effective == BbVerdict.lowTrust &&
+      v2.flags.enoughEvidence &&
+      v2.flags.lowTier &&
+      report.verdict != BbVerdict.lowTrust) {
+    return 'V2低分预警';
+  }
+  if (effective == BbVerdict.normal &&
+      v2.flags.enoughEvidence &&
+      v2.score < 50.0) {
+    return '口碑偏低';
+  }
+  return report.label;
 }
 
 _BbToneColors _verdictColors(
@@ -55,6 +73,47 @@ _BbToneColors _verdictColors(
   }
 }
 
+_BbToneColors _overlayBadgeColors(
+  BbVerdict verdict, {
+  bool lowWarn = false,
+}) {
+  switch (verdict) {
+    case BbVerdict.highValue:
+      return const _BbToneColors(
+        Color(0xDB059669),
+        Color(0xFFFFFFFF),
+        Color(0x886EE7B7),
+      );
+    case BbVerdict.highSave:
+      return const _BbToneColors(
+        Color(0xDB2563EB),
+        Color(0xFFFFFFFF),
+        Color(0x6693C5FD),
+      );
+    case BbVerdict.aiWarn:
+      return const _BbToneColors(
+        Color(0xE0DC2626),
+        Color(0xFFFFFFFF),
+        Color(0x66FCA5A5),
+      );
+    case BbVerdict.lowTrust:
+      return const _BbToneColors(
+        Color(0xE0B45309),
+        Color(0xFFFFFFFF),
+        Color(0x66FCD34D),
+      );
+    case BbVerdict.normal:
+      if (lowWarn) {
+        return const _BbToneColors(
+          Color(0xD9B45309),
+          Color(0xFFFFFFFF),
+          Color(0x66FCD34D),
+        );
+      }
+      return const _BbToneColors(Color(0x88000000), Color(0xE8FFFFFF));
+  }
+}
+
 _BbToneColors _signalColors(BuildContext context, BbSignalTone tone) {
   final theme = Theme.of(context);
   final isDark = theme.brightness == Brightness.dark;
@@ -80,13 +139,15 @@ _BbToneColors _signalColors(BuildContext context, BbSignalTone tone) {
   }
 }
 
-/// Fixed-height (20dp) mobile home-feed card score bar (Zero CLS).
+/// Home-feed inspect widget supporting both zero-height cover-overlay badge
+/// (`overlayMode: true`, default) and 20dp bottom card bar (`overlayMode: false`).
 class BbCompactInspectBar extends StatefulWidget {
   final String bvid;
   final String title;
   final String author;
   final int mid;
   final bool isFollowed;
+  final bool overlayMode;
   final VoidCallback? onRemove;
   final void Function(BbInspectEntry entry)? onAutoFold;
 
@@ -97,6 +158,7 @@ class BbCompactInspectBar extends StatefulWidget {
     required this.author,
     required this.mid,
     required this.isFollowed,
+    this.overlayMode = false,
     this.onRemove,
     this.onAutoFold,
   });
@@ -181,8 +243,36 @@ class _BbCompactInspectBarState extends State<BbCompactInspectBar> {
     });
   }
 
+  void _openDeepSheet(BuildContext context, [BbInspectEntry? entry]) {
+    showBbDeepInspectSheet(
+      context,
+      bvid: widget.bvid,
+      title: widget.title,
+      author: widget.author,
+      mid: widget.mid,
+      initialEntry: entry,
+      onRemove: widget.onRemove,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.overlayMode) {
+      return ValueListenableBuilder<BbInspectState>(
+        valueListenable: _notifier,
+        builder: (context, state, _) {
+          final ready =
+              state.status == BbInspectStatus.ready && state.entry != null;
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            child: ready
+                ? _buildCoverBadge(context, state.entry!)
+                : const SizedBox.shrink(key: ValueKey('empty')),
+          );
+        },
+      );
+    }
+
     final cs = ColorScheme.of(context);
     return SizedBox(
       height: 20,
@@ -199,15 +289,7 @@ class _BbCompactInspectBarState extends State<BbCompactInspectBar> {
             );
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => showBbDeepInspectSheet(
-                context,
-                bvid: widget.bvid,
-                title: widget.title,
-                author: widget.author,
-                mid: widget.mid,
-                initialEntry: entry,
-                onRemove: widget.onRemove,
-              ),
+              onTap: () => _openDeepSheet(context, entry),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: colors.bg,
@@ -255,14 +337,7 @@ class _BbCompactInspectBarState extends State<BbCompactInspectBar> {
           };
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => showBbDeepInspectSheet(
-              context,
-              bvid: widget.bvid,
-              title: widget.title,
-              author: widget.author,
-              mid: widget.mid,
-              onRemove: widget.onRemove,
-            ),
+            onTap: () => _openDeepSheet(context),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: cs.surfaceContainerHighest.withValues(alpha: 0.35),
@@ -286,6 +361,76 @@ class _BbCompactInspectBarState extends State<BbCompactInspectBar> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildCoverBadge(BuildContext context, BbInspectEntry entry) {
+    final s = entry.summary;
+    final colors = _overlayBadgeColors(
+      s.verdict,
+      lowWarn: s.showLowScoreWarn,
+    );
+    final showMetric =
+        s.verdict == BbVerdict.highValue || s.verdict == BbVerdict.highSave;
+    final badgeText = showMetric
+        ? '${s.primaryText} · ${s.metricText}'
+        : s.primaryText;
+
+    return GestureDetector(
+      key: ValueKey('ready_${widget.bvid}'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openDeepSheet(context, entry),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.bg,
+          borderRadius: const BorderRadius.all(Radius.circular(4)),
+          border: colors.border != null
+              ? Border.all(color: colors.border!, width: 0.7)
+              : null,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  badgeText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    height: 1.15,
+                    fontWeight: FontWeight.w600,
+                    color: colors.fg,
+                  ),
+                ),
+              ),
+              if (s.showAiExemptTag) ...[
+                const SizedBox(width: 3),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color(0xEEEF4444),
+                    borderRadius: BorderRadius.all(Radius.circular(3)),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 3, vertical: 0.5),
+                    child: Text(
+                      'AI',
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFFFFFFF),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -324,14 +469,7 @@ class _BbPlayQualityBarState extends State<BbPlayQualityBar> {
     final colors = _verdictColors(context, effective, lowWarn: lowWarn);
     final cs = ColorScheme.of(context);
     final bvid = entry.detail.bvid;
-
-    final String verdictLabel =
-        effective == BbVerdict.lowTrust &&
-            v2.flags.enoughEvidence &&
-            v2.flags.lowTier &&
-            report.verdict != BbVerdict.lowTrust
-        ? 'V2低分预警'
-        : report.label;
+    final verdictLabel = _displayVerdictLabel(report, v2);
 
     final replyPart = report.hasReliableReplyRatio
         ? ' · 评赞 ${report.replyLikeRatio >= 1 ? '${report.replyLikeRatio.toStringAsFixed(1)}x' : '${(report.replyLikeRatio * 100).round()}%'}'
@@ -482,7 +620,10 @@ class _BbPlayQualityBarState extends State<BbPlayQualityBar> {
                           );
                           setState(() => _dismissedAiBvid = bvid);
                         },
-                        child: const Text('屏蔽UP', style: TextStyle(fontSize: 11.5)),
+                        child: const Text(
+                          '屏蔽UP',
+                          style: TextStyle(fontSize: 11.5),
+                        ),
                       ),
                     TextButton(
                       style: TextButton.styleFrom(
@@ -605,136 +746,158 @@ class _BbDeepInspectSheetState extends State<_BbDeepInspectSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final maxH = MediaQuery.sizeOf(context).height * 0.8;
+    final maxH = MediaQuery.sizeOf(context).height * 0.82;
+    final displayTitle = _entry?.detail.title.isNotEmpty == true
+        ? _entry!.detail.title
+        : widget.title;
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxH),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxH),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              _entry?.detail.title.isNotEmpty == true
-                  ? _entry!.detail.title
-                  : widget.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+            if (displayTitle.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  displayTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_loadingDetail)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 28),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: Text(_error!, style: TextStyle(color: cs.error)),
+                      )
+                    else if (_entry != null) ...[
+                      _buildScoreHeader(context, _entry!),
+                      const SizedBox(height: 10),
+                      _buildMetricsGrid(context, _entry!),
+                      if (_entry!.report.argueMsg.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        _buildBannerBox(
+                          context,
+                          '声明：${_entry!.report.argueMsg}',
+                          _entry!.report.hasOfficialAi
+                              ? BbSignalTone.danger
+                              : BbSignalTone.muted,
+                        ),
+                      ],
+                      if (_entry!.report.signals.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: _entry!.report.signals
+                              .take(10)
+                              .map(
+                                (sig) =>
+                                    _buildChip(context, sig.text, sig.tone),
+                              )
+                              .toList(),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      const Divider(height: 1),
+                      const SizedBox(height: 12),
+                      if (_loadingDeep)
+                        Row(
+                          children: [
+                            const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '正在深度验货（UP画像 / 隐藏标签 / 热评排雷）···',
+                              style: TextStyle(fontSize: 12, color: cs.outline),
+                            ),
+                          ],
+                        )
+                      else if (_deep != null)
+                        _buildDeepSection(context, _entry!, _deep!),
+                      if (_entry!.detail.desc.trim().isNotEmpty &&
+                          _entry!.detail.desc.trim() != '-') ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          '简介摘要',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _entry!.detail.desc.trim(),
+                          maxLines: 4,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.4,
+                            color: cs.outline,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-            if (_loadingDetail)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Text(_error!, style: TextStyle(color: cs.error)),
-              )
-            else if (_entry != null) ...[
-              _buildScoreHeader(context, _entry!),
-              const SizedBox(height: 10),
-              _buildMetricsGrid(context, _entry!),
-              if (_entry!.report.argueMsg.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                _buildBannerBox(
-                  context,
-                  '声明：${_entry!.report.argueMsg}',
-                  _entry!.report.hasOfficialAi
-                      ? BbSignalTone.danger
-                      : BbSignalTone.muted,
-                ),
-              ],
-              if (_entry!.report.signals.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: _entry!.report.signals
-                      .take(10)
-                      .map((sig) => _buildChip(context, sig.text, sig.tone))
-                      .toList(),
-                ),
-              ],
-              const SizedBox(height: 12),
-              const Divider(height: 1),
-              const SizedBox(height: 12),
-              if (_loadingDeep)
-                Row(
-                  children: [
-                    const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              child: Row(
+                children: [
+                  if ((_entry?.detail.mid ?? widget.mid) > 0)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        final targetMid = _entry?.detail.mid ?? widget.mid;
+                        final targetName =
+                            _entry?.detail.ownerName.isNotEmpty == true
+                            ? _entry!.detail.ownerName
+                            : widget.author;
+                        Pref.setBlackMid(targetMid);
+                        SmartDialog.showToast('已本地屏蔽 UP：$targetName');
+                        Navigator.of(context).pop();
+                        widget.onRemove?.call();
+                      },
+                      icon: const Icon(Icons.block, size: 16),
+                      label: const Text('屏蔽UP'),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '正在深度验货（UP画像 / 隐藏标签 / 热评排雷）···',
-                      style: TextStyle(fontSize: 12, color: cs.outline),
-                    ),
-                  ],
-                )
-              else if (_deep != null)
-                _buildDeepSection(context, _entry!, _deep!),
-              if (_entry!.detail.desc.trim().isNotEmpty &&
-                  _entry!.detail.desc.trim() != '-') ...[
-                const SizedBox(height: 12),
-                Text(
-                  '简介摘要',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: cs.onSurfaceVariant,
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: () => Utils.copyText(widget.bvid),
+                    child: const Text('复制BV'),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _entry!.detail.desc.trim(),
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.4,
-                    color: cs.outline,
+                  const Spacer(),
+                  FilledButton.tonal(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('关闭'),
                   ),
-                ),
-              ],
-            ],
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                if ((_entry?.detail.mid ?? widget.mid) > 0)
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      final targetMid = _entry?.detail.mid ?? widget.mid;
-                      final targetName =
-                          _entry?.detail.ownerName.isNotEmpty == true
-                          ? _entry!.detail.ownerName
-                          : widget.author;
-                      Pref.setBlackMid(targetMid);
-                      SmartDialog.showToast('已本地屏蔽 UP：$targetName');
-                      Navigator.of(context).pop();
-                      widget.onRemove?.call();
-                    },
-                    icon: const Icon(Icons.block, size: 16),
-                    label: const Text('屏蔽UP'),
-                  ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: () => Utils.copyText(widget.bvid),
-                  child: const Text('复制BV'),
-                ),
-                const Spacer(),
-                FilledButton.tonal(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('关闭'),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -750,6 +913,10 @@ class _BbDeepInspectSheetState extends State<_BbDeepInspectSheet> {
       lowWarn: entry.summary.showLowScoreWarn,
     );
     final cs = ColorScheme.of(context);
+    final tnameLabel = entry.v2.resolvedTname.isNotEmpty
+        ? entry.v2.resolvedTname
+        : '默认';
+    final groupLabel = bbCategoryGroupLabel(entry.v2.categoryGroup);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.bg,
@@ -774,7 +941,7 @@ class _BbDeepInspectSheetState extends State<_BbDeepInspectSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    entry.report.label,
+                    _displayVerdictLabel(entry.report, entry.v2),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -782,7 +949,7 @@ class _BbDeepInspectSheetState extends State<_BbDeepInspectSheet> {
                     ),
                   ),
                   Text(
-                    '分区：${entry.v2.resolvedTname.isNotEmpty ? entry.v2.resolvedTname : '默认'} (${entry.v2.categoryGroup}) · 播放 ${NumUtils.numFormat(entry.detail.stat.view)}',
+                    '分区：$tnameLabel · $groupLabel · 播放 ${NumUtils.numFormat(entry.detail.stat.view)}',
                     style: TextStyle(fontSize: 11.5, color: cs.outline),
                   ),
                 ],
@@ -1143,11 +1310,11 @@ class _BbDeepInspectSheetState extends State<_BbDeepInspectSheet> {
   }
 }
 
-/// Compact pill bar shown on RcmdPage when Better Bili Pro has auto-folded items.
-class BbFoldedBanner extends StatelessWidget {
+/// Compact floating pill anchored at bottom-right of RcmdPage (0 feed height consumed).
+class BbFoldedFloatingPill extends StatelessWidget {
   final void Function(BbFoldedItem item) onRestore;
 
-  const BbFoldedBanner({
+  const BbFoldedFloatingPill({
     super.key,
     required this.onRestore,
   });
@@ -1159,47 +1326,36 @@ class BbFoldedBanner extends StatelessWidget {
       valueListenable: BbInspectService.instance.foldedItems,
       builder: (context, items, _) {
         if (items.isEmpty) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: GestureDetector(
+        return Material(
+          elevation: 2.5,
+          color: cs.secondaryContainer.withValues(alpha: 0.94),
+          borderRadius: const BorderRadius.all(Radius.circular(18)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
             onTap: () => _showFoldedSheet(context, onRestore),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: cs.secondaryContainer.withValues(alpha: 0.7),
-                borderRadius: const BorderRadius.all(Radius.circular(8)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.filter_alt_outlined,
-                      size: 15,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.filter_alt_outlined,
+                    size: 14,
+                    color: cs.onSecondaryContainer,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '筛除 ${items.length}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                       color: cs.onSecondaryContainer,
                     ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'BetterBili 已自动筛除 ${items.length} 条 AI/低质视频',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: cs.onSecondaryContainer,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '查看 / 恢复 ›',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: cs.primary,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1219,85 +1375,91 @@ class BbFoldedBanner extends StatelessWidget {
       showDragHandle: true,
       builder: (ctx) {
         final cs = ColorScheme.of(ctx);
-        return ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(ctx).height * 0.7,
-          ),
-          child: ValueListenableBuilder<List<BbFoldedItem>>(
-            valueListenable: BbInspectService.instance.foldedItems,
-            builder: (ctx, items, _) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        Text(
-                          '已自动筛除 (${items.length})',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const Spacer(),
-                        if (items.isNotEmpty)
-                          TextButton(
-                            onPressed: () {
-                              BbInspectService.instance.clearFolded();
-                              Navigator.of(ctx).pop();
-                            },
-                            child: const Text('清空记录'),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  if (items.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text('暂无筛除记录'),
-                    )
-                  else
-                    Flexible(
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: items.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1),
-                        itemBuilder: (ctx, idx) {
-                          final item = items[idx];
-                          return ListTile(
-                            dense: true,
-                            title: Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13),
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
+            ),
+            child: ValueListenableBuilder<List<BbFoldedItem>>(
+              valueListenable: BbInspectService.instance.foldedItems,
+              builder: (ctx, items, _) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          Text(
+                            '已自动筛除 (${items.length})',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
                             ),
-                            subtitle: Text(
-                              '${item.reason} · V2 ${item.score}分 · ${item.author}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 11.5, color: cs.outline),
-                            ),
-                            trailing: TextButton(
+                          ),
+                          const Spacer(),
+                          if (items.isNotEmpty)
+                            TextButton(
                               onPressed: () {
-                                final restored = BbInspectService.instance
-                                    .restoreFolded(item.bvid);
-                                if (restored != null) {
-                                  onRestore(restored);
-                                  SmartDialog.showToast('已放行并恢复到推荐顶部');
-                                }
+                                BbInspectService.instance.clearFolded();
+                                Navigator.of(ctx).pop();
                               },
-                              child: const Text('放行'),
+                              child: const Text('清空记录'),
                             ),
-                          );
-                        },
+                        ],
                       ),
                     ),
-                ],
-              );
-            },
+                    const Divider(height: 1),
+                    if (items.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text('暂无筛除记录'),
+                      )
+                    else
+                      Flexible(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: items.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (ctx, idx) {
+                            final item = items[idx];
+                            return ListTile(
+                              dense: true,
+                              title: Text(
+                                item.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                              subtitle: Text(
+                                '${item.reason} · V2 ${item.score}分 · ${item.author}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: cs.outline,
+                                ),
+                              ),
+                              trailing: TextButton(
+                                onPressed: () {
+                                  final restored = BbInspectService.instance
+                                      .restoreFolded(item.bvid);
+                                  if (restored != null) {
+                                    onRestore(restored);
+                                    SmartDialog.showToast('已放行并恢复到推荐顶部');
+                                  }
+                                },
+                                child: const Text('放行'),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           ),
         );
       },

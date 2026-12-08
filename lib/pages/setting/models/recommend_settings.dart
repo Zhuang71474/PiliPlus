@@ -131,7 +131,7 @@ List<SettingsModel> get recommendSettings => [
     onChanged: (value) => RecommendFilter.bbProL1Enhanced = value,
   ),
   SwitchModel(
-    title: '首页卡片自动验货（V2 评分条）',
+    title: '首页卡片自动验货（V2 评分）',
     subtitle: '停留可见卡片匿名查实投币/收藏/AI声明，防风控限速2并发',
     leading: const Icon(Icons.analytics_outlined),
     setKey: SettingBoxKey.bbProAutoInspect,
@@ -141,6 +141,12 @@ List<SettingsModel> get recommendSettings => [
         Get.find<RcmdController>().loadingState.refresh();
       } catch (_) {}
     },
+  ),
+  NormalModel(
+    title: '首页评分展示样式',
+    getSubtitle: () => Pref.bbProCardBadgeStyle.label,
+    leading: const Icon(Icons.style_outlined),
+    onTap: _showBbCardBadgeStyleDialog,
   ),
   NormalModel(
     title: '验货自动折叠级别',
@@ -156,6 +162,29 @@ List<SettingsModel> get recommendSettings => [
     defaultVal: true,
   ),
 ];
+
+Future<void> _showBbCardBadgeStyleDialog(
+  BuildContext context,
+  VoidCallback setState,
+) async {
+  final res = await showDialog<BbCardBadgeStyle>(
+    context: context,
+    builder: (context) => SelectDialog<BbCardBadgeStyle>(
+      title: '首页评分展示样式',
+      value: Pref.bbProCardBadgeStyle,
+      values: BbCardBadgeStyle.values.map((e) => (e, e.label)).toList(),
+    ),
+  );
+  if (res != null) {
+    GStorage.setting
+        .put(SettingBoxKey.bbProCardBadgeStyle, res.index)
+        .whenComplete(setState);
+    try {
+      Get.find<RcmdController>().loadingState.refresh();
+    } catch (_) {}
+    SmartDialog.showToast('已切换为：${res.label}');
+  }
+}
 
 Future<void> _showBbAutoFoldDialog(
   BuildContext context,

@@ -262,6 +262,7 @@ abstract final class SettingBoxKey {
       bbProEnabled = 'bbProEnabled',
       bbProL1Enhanced = 'bbProL1Enhanced',
       bbProAutoInspect = 'bbProAutoInspect',
+      bbProCardBadgeStyle = 'bbProCardBadgeStyle',
       bbProAutoFoldLevel = 'bbProAutoFoldLevel',
       bbProPlayBar = 'bbProPlayBar';
 }

@@ -249,6 +249,15 @@ void main() {
     null,
     'L1 followed exempt',
   );
+  _check(
+    evaluateL1Block(title: '豆包给我生成的王者荣耀五杀视频') != null,
+    'L1 catches colloquial AI tool generation',
+  );
+  _checkEq(
+    evaluateL1Block(title: '手把手教你用豆包生成高清视频教程'),
+    null,
+    'L1 exempts AI tutorial',
+  );
 
   // 7. Comment warning & hidden tag classifiers
   _checkEq(classifyHiddenTag('AI生成', '日常短剧'), 'ai', 'tag AI生成');

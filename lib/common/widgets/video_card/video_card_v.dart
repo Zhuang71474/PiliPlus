@@ -1,5 +1,6 @@
 import 'package:PiliPlus/bb_pro/bb_widgets.dart';
 import 'package:PiliPlus/bb_pro/inspect_service.dart';
+import 'package:PiliPlus/bb_pro/quality_analyzer.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/image/image_save.dart';
@@ -37,12 +38,18 @@ class VideoCardV extends StatelessWidget {
     this.onAutoFold,
   });
 
-  bool get _showBbBar =>
+  bool get _showBbInspect =>
       enableBbInspect &&
       videoItem.goto == 'av' &&
       (videoItem.bvid?.isNotEmpty ?? false) &&
       Pref.bbProEnabled &&
       Pref.bbProAutoInspect;
+
+  bool get _useCoverBadge =>
+      _showBbInspect &&
+      Pref.bbProCardBadgeStyle == BbCardBadgeStyle.coverBadge;
+
+  bool get _useBottomBar => _showBbInspect && !_useCoverBadge;
 
   Future<void> onPushDetail() async {
     switch (videoItem.goto) {
@@ -137,6 +144,25 @@ class VideoCardV extends StatelessWidget {
                                 videoItem.duration,
                               ),
                             ),
+                          if (_useCoverBadge)
+                            Positioned(
+                              left: 6,
+                              bottom: 6,
+                              right: 52,
+                              child: Align(
+                                alignment: Alignment.bottomLeft,
+                                child: BbCompactInspectBar(
+                                  bvid: videoItem.bvid!,
+                                  title: videoItem.title,
+                                  author: videoItem.owner.name ?? '',
+                                  mid: videoItem.owner.mid ?? 0,
+                                  isFollowed: videoItem.isFollowed,
+                                  overlayMode: true,
+                                  onRemove: onRemove,
+                                  onAutoFold: onAutoFold,
+                                ),
+                              ),
+                            ),
                         ],
                       );
                     },
@@ -150,7 +176,7 @@ class VideoCardV extends StatelessWidget {
         if (videoItem.goto == 'av')
           Positioned(
             right: -5,
-            bottom: _showBbBar ? 19 : -2,
+            bottom: _useBottomBar ? 19 : -2,
             width: 29,
             height: 29,
             child: VideoPopupMenu(
@@ -230,7 +256,7 @@ class VideoCardV extends StatelessWidget {
                 if (videoItem.goto == 'av') const SizedBox(width: 10),
               ],
             ),
-            if (_showBbBar) ...[
+            if (_useBottomBar) ...[
               const SizedBox(height: 3),
               BbCompactInspectBar(
                 bvid: videoItem.bvid!,

@@ -1137,6 +1137,13 @@ abstract final class Pref {
   static bool get bbProAutoInspect =>
       _setting.get(SettingBoxKey.bbProAutoInspect, defaultValue: true);
 
+  static BbCardBadgeStyle get bbProCardBadgeStyle => BbCardBadgeStyle.fromIndex(
+    _setting.get(
+      SettingBoxKey.bbProCardBadgeStyle,
+      defaultValue: BbCardBadgeStyle.coverBadge.index,
+    ),
+  );
+
   static BbAutoFoldLevel get bbProAutoFoldLevel => BbAutoFoldLevel.fromIndex(
     _setting.get(
       SettingBoxKey.bbProAutoFoldLevel,

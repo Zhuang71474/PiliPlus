@@ -1,5 +1,6 @@
 import 'package:PiliPlus/bb_pro/bb_widgets.dart';
 import 'package:PiliPlus/bb_pro/inspect_service.dart';
+import 'package:PiliPlus/bb_pro/quality_analyzer.dart';
 import 'package:PiliPlus/common/skeleton/video_card_v.dart';
 import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -34,7 +35,7 @@ class _RcmdPageState extends State<RcmdPage>
   Widget build(BuildContext context) {
     super.build(context);
     final colorScheme = ColorScheme.of(context);
-    final child = Container(
+    final feedChild = Container(
       clipBehavior: .hardEdge,
       margin: const .symmetric(horizontal: Style.safeSpace),
       decoration: const BoxDecoration(borderRadius: Style.mdRadius),
@@ -45,10 +46,6 @@ class _RcmdPageState extends State<RcmdPage>
           controller: controller.scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            if (Pref.bbProEnabled)
-              SliverToBoxAdapter(
-                child: BbFoldedBanner(onRestore: _restoreFoldedItem),
-              ),
             SliverPadding(
               padding: const .only(top: Style.cardSpace, bottom: 100),
               sliver: Obx(
@@ -62,6 +59,18 @@ class _RcmdPageState extends State<RcmdPage>
           ],
         ),
       ),
+    );
+    final child = Stack(
+      children: [
+        feedChild,
+        Positioned(
+          right: 12,
+          bottom:
+              MediaQuery.paddingOf(context).bottom +
+              (PlatformUtils.isDesktop && Pref.showRefreshFAB ? 148 : 84),
+          child: BbFoldedFloatingPill(onRestore: _restoreFoldedItem),
+        ),
+      ],
     );
     if (PlatformUtils.isDesktop && Pref.showRefreshFAB) {
       return ScaffoldLayout(
@@ -85,14 +94,17 @@ class _RcmdPageState extends State<RcmdPage>
   }
 
   SliverGridDelegateWithExtentAndRatio _gridDelegate(BuildContext context) {
-    final showBbBar = Pref.bbProEnabled && Pref.bbProAutoInspect;
+    final showBottomBar =
+        Pref.bbProEnabled &&
+        Pref.bbProAutoInspect &&
+        Pref.bbProCardBadgeStyle == BbCardBadgeStyle.bottomBar;
     return SliverGridDelegateWithExtentAndRatio(
       mainAxisSpacing: Style.cardSpace,
       crossAxisSpacing: Style.cardSpace,
       maxCrossAxisExtent: Pref.recommendCardWidth,
       childAspectRatio: Style.aspectRatio,
       mainAxisExtent: MediaQuery.textScalerOf(context).scale(
-        showBbBar ? 114 : 90,
+        showBottomBar ? 114 : 90,
       ),
     );
   }

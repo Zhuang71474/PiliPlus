@@ -913,6 +913,13 @@ class BbInspectService {
         );
       }
 
+      parsed.sort((a, b) {
+        final pa = _commentSortPriority(a);
+        final pb = _commentSortPriority(b);
+        if (pa != pb) return pb.compareTo(pa);
+        return b.likes.compareTo(a.likes);
+      });
+
       final overthrowRatio =
           videoLike >= 100 && maxTopLike >= 100 ? maxTopLike / videoLike : 0.0;
 
@@ -932,6 +939,20 @@ class BbInspectService {
     } catch (_) {
       return const _BbCommentFetchResult();
     }
+  }
+
+  int _commentSortPriority(BbDeepCommentItem c) {
+    if (c.isPinned) return 3;
+    final kind = c.warning?.kind;
+    if (kind == BbCommentWarningKind.commerce ||
+        kind == BbCommentWarningKind.debunk ||
+        kind == BbCommentWarningKind.ai ||
+        kind == BbCommentWarningKind.ad ||
+        kind == BbCommentWarningKind.warning) {
+      return 2;
+    }
+    if (kind == BbCommentWarningKind.greenlight) return 1;
+    return 0;
   }
 
   void recordFolded(BbFoldedItem item) {

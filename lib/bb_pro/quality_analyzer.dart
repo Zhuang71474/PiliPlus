@@ -33,6 +33,30 @@ enum BbAutoFoldLevel {
   }
 }
 
+enum BbCardBadgeStyle {
+  coverBadge('封面左下角角标（零增高，推荐）'),
+  bottomBar('卡片底部评分条');
+
+  final String label;
+  const BbCardBadgeStyle(this.label);
+
+  static BbCardBadgeStyle fromIndex(int index) {
+    if (index >= 0 && index < values.length) {
+      return values[index];
+    }
+    return BbCardBadgeStyle.coverBadge;
+  }
+}
+
+String bbCategoryGroupLabel(String group) {
+  return switch (group) {
+    'knowledge' => '知识',
+    'tech_commentary' => '科技/时评',
+    'entertainment' => '娱乐/游戏',
+    _ => '通用',
+  };
+}
+
 class BbSignal {
   final String text;
   final BbSignalTone tone;
@@ -390,6 +414,10 @@ final RegExp _fakeDepthTitleRe = RegExp(
 final RegExp _aiTutorialOrCritiqueRe = RegExp(
   r'(教程|入门|教学|实测|测评|部署|安装|开源|怎么用|技巧|原理|体验|对比|指南|实战|工作流|整活放映厅|利益链|产业链|起底|揭秘|揭露|电子泔水|泛滥|吐槽|骗局|行业观察|为什么)',
 );
+final RegExp _aiToolGeneratedRe = RegExp(
+  r'(?:豆包|即梦|可灵|海螺|sora|runway|midjourney|通义万相|混元|vidu|pika).{0,6}(?:生成|制作|画的|做的|剪的|剪辑|配音|唱的|翻唱)',
+  caseSensitive: false,
+);
 final RegExp _aiSlopTemplateRe = RegExp(
   r'(底层逻辑|深度拆解|深度剖析|一文看懂|万字长文|万字解析|为什么99%的人|90%的人不知道|背后的真相|究竟隐藏着什么|每天一个.{0,4}冷知识|外星人科普|正在被.{1,8}毁掉|是如何一步步.{0,4}(?:废掉|毁掉|掏空|毁灭|沦落)|大型纪录片[《【]|为何突然不香了|谁是幕后黑手|靠.{1,8}疯狂吸粉|(?:三|3|一|1)分钟学会(?:制作|打造|用)AI)',
   caseSensitive: false,
@@ -565,6 +593,11 @@ String detectAiProductionSignal(String? title, [String? tagsText]) {
     if (lower.contains(kw.toLowerCase())) {
       return kw;
     }
+  }
+  final toolMatch = _aiToolGeneratedRe.firstMatch(text);
+  if (toolMatch != null) {
+    final hit = toolMatch.group(0)!;
+    return hit.length > 12 ? hit.substring(0, 12) : hit;
   }
   return '';
 }
