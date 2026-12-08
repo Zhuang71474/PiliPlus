@@ -35,6 +35,13 @@ class VideoDetailData {
   UgcSeason? ugcSeason;
   List<Staff>? staff;
   String? redirectUrl;
+  String? tname;
+  String? tnameV2;
+  int? tid;
+  int? tidV2;
+  String? dynamicText;
+  String? honorText;
+  bool? hasSubtitle;
   bool isPageReversed = false;
 
   bool get hasSeason => ugcSeason != null;
@@ -86,6 +93,13 @@ class VideoDetailData {
     this.ugcSeason,
     this.staff,
     this.redirectUrl,
+    this.tname,
+    this.tnameV2,
+    this.tid,
+    this.tidV2,
+    this.dynamicText,
+    this.honorText,
+    this.hasSubtitle,
   });
 
   factory VideoDetailData.fromJson(Map<String, dynamic> json) =>
@@ -131,7 +145,33 @@ class VideoDetailData {
             ?.map((item) => Staff.fromJson(item))
             .toList(),
         redirectUrl: nonNullOrEmptyString(json['redirect_url']),
+        tname: json['tname'] as String?,
+        tnameV2: json['tname_v2'] as String?,
+        tid: json['tid'] as int?,
+        tidV2: json['tid_v2'] as int?,
+        dynamicText: json['dynamic'] as String?,
+        honorText: _parseHonorText(json['honor_reply']),
+        hasSubtitle: _parseHasSubtitle(json['subtitle']),
       );
+
+  static String? _parseHonorText(dynamic honorReply) {
+    if (honorReply is Map) {
+      final list = honorReply['honor'];
+      if (list is List && list.isNotEmpty && list.first is Map) {
+        final desc = (list.first as Map)['desc'];
+        if (desc is String && desc.isNotEmpty) return desc;
+      }
+    }
+    return null;
+  }
+
+  static bool _parseHasSubtitle(dynamic subtitle) {
+    if (subtitle is Map) {
+      final list = subtitle['list'];
+      return list is List && list.isNotEmpty;
+    }
+    return false;
+  }
 
   @override
   bool operator ==(Object other) {

@@ -1,3 +1,4 @@
+import 'package:PiliPlus/bb_pro/bb_widgets.dart';
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/http/user.dart';
 import 'package:PiliPlus/http/video.dart';
@@ -89,6 +90,18 @@ class VideoPopupMenu extends StatelessWidget {
                         }
                       },
                     ),
+                  _VideoCustomAction(
+                    '深度验货 (V2)',
+                    const Icon(Icons.fact_check_outlined, size: 16),
+                    () => showBbDeepInspectSheet(
+                      context,
+                      bvid: videoItem.bvid!,
+                      title: videoItem.title,
+                      author: videoItem.owner.name,
+                      mid: videoItem.owner.mid,
+                      onRemove: onRemove,
+                    ),
+                  ),
                 ],
                 if (videoItem is! SpaceArchiveItem) ...[
                   _VideoCustomAction(

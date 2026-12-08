@@ -1,3 +1,5 @@
+import 'package:PiliPlus/bb_pro/bb_widgets.dart';
+import 'package:PiliPlus/bb_pro/inspect_service.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/image/image_save.dart';
@@ -15,6 +17,7 @@ import 'package:PiliPlus/utils/extension/dimension_ext.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,12 +26,23 @@ import 'package:material_ui/material_ui.dart';
 class VideoCardV extends StatelessWidget {
   final BaseRcmdVideoItemModel videoItem;
   final VoidCallback? onRemove;
+  final bool enableBbInspect;
+  final void Function(BbInspectEntry entry)? onAutoFold;
 
   const VideoCardV({
     super.key,
     required this.videoItem,
     this.onRemove,
+    this.enableBbInspect = false,
+    this.onAutoFold,
   });
+
+  bool get _showBbBar =>
+      enableBbInspect &&
+      videoItem.goto == 'av' &&
+      (videoItem.bvid?.isNotEmpty ?? false) &&
+      Pref.bbProEnabled &&
+      Pref.bbProAutoInspect;
 
   Future<void> onPushDetail() async {
     switch (videoItem.goto) {
@@ -136,7 +150,7 @@ class VideoCardV extends StatelessWidget {
         if (videoItem.goto == 'av')
           Positioned(
             right: -5,
-            bottom: -2,
+            bottom: _showBbBar ? 19 : -2,
             width: 29,
             height: 29,
             child: VideoPopupMenu(
@@ -216,6 +230,18 @@ class VideoCardV extends StatelessWidget {
                 if (videoItem.goto == 'av') const SizedBox(width: 10),
               ],
             ),
+            if (_showBbBar) ...[
+              const SizedBox(height: 3),
+              BbCompactInspectBar(
+                bvid: videoItem.bvid!,
+                title: videoItem.title,
+                author: videoItem.owner.name ?? '',
+                mid: videoItem.owner.mid ?? 0,
+                isFollowed: videoItem.isFollowed,
+                onRemove: onRemove,
+                onAutoFold: onAutoFold,
+              ),
+            ],
           ],
         ),
       ),

@@ -1,3 +1,4 @@
+import 'package:PiliPlus/bb_pro/bb_widgets.dart';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -42,6 +43,7 @@ import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/request_utils.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -139,6 +141,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                       const SizedBox(height: 2),
                       _buildArgueInfo(argueMsg),
                     ],
+                  if (!isLoading && Pref.bbProEnabled && Pref.bbProPlayBar)
+                    NoTranslucentArea(
+                      child: BbPlayQualityBar(videoDetail: videoDetail),
+                    ),
                   if (isHorizontal && PlatformUtils.isDesktop)
                     ..._infos(videoDetail)
                   else

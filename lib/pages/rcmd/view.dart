@@ -1,3 +1,5 @@
+import 'package:PiliPlus/bb_pro/bb_widgets.dart';
+import 'package:PiliPlus/bb_pro/inspect_service.dart';
 import 'package:PiliPlus/common/skeleton/video_card_v.dart';
 import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -6,6 +8,7 @@ import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/video_card/video_card_v.dart';
 import 'package:PiliPlus/http/loading_state.dart';
+import 'package:PiliPlus/models/model_rec_video_item.dart';
 import 'package:PiliPlus/pages/rcmd/controller.dart';
 import 'package:PiliPlus/utils/grid.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
@@ -42,10 +45,18 @@ class _RcmdPageState extends State<RcmdPage>
           controller: controller.scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
+            if (Pref.bbProEnabled)
+              SliverToBoxAdapter(
+                child: BbFoldedBanner(onRestore: _restoreFoldedItem),
+              ),
             SliverPadding(
               padding: const .only(top: Style.cardSpace, bottom: 100),
               sliver: Obx(
-                () => _buildBody(colorScheme, controller.loadingState.value),
+                () => _buildBody(
+                  context,
+                  colorScheme,
+                  controller.loadingState.value,
+                ),
               ),
             ),
           ],
@@ -73,24 +84,81 @@ class _RcmdPageState extends State<RcmdPage>
     return child;
   }
 
-  late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
-    mainAxisSpacing: Style.cardSpace,
-    crossAxisSpacing: Style.cardSpace,
-    maxCrossAxisExtent: Pref.recommendCardWidth,
-    childAspectRatio: Style.aspectRatio,
-    mainAxisExtent: MediaQuery.textScalerOf(context).scale(90),
-  );
+  SliverGridDelegateWithExtentAndRatio _gridDelegate(BuildContext context) {
+    final showBbBar = Pref.bbProEnabled && Pref.bbProAutoInspect;
+    return SliverGridDelegateWithExtentAndRatio(
+      mainAxisSpacing: Style.cardSpace,
+      crossAxisSpacing: Style.cardSpace,
+      maxCrossAxisExtent: Pref.recommendCardWidth,
+      childAspectRatio: Style.aspectRatio,
+      mainAxisExtent: MediaQuery.textScalerOf(context).scale(
+        showBbBar ? 114 : 90,
+      ),
+    );
+  }
+
+  void _removeRcmdItem(dynamic item) {
+    final list = controller.loadingState.value.data;
+    if (list == null) return;
+    final idx = list.indexWhere((e) => identical(e, item));
+    if (idx < 0) return;
+    if (controller.lastRefreshAt != null && idx < controller.lastRefreshAt!) {
+      controller.lastRefreshAt = controller.lastRefreshAt! - 1;
+    }
+    list.removeAt(idx);
+    controller.loadingState.refresh();
+  }
+
+  void _foldRcmdItem(dynamic item, BbInspectEntry entry) {
+    final list = controller.loadingState.value.data;
+    if (list == null) return;
+    var idx = list.indexWhere((e) => identical(e, item));
+    if (idx < 0 && item is BaseRcmdVideoItemModel && item.bvid != null) {
+      idx = list.indexWhere(
+        (e) => e is BaseRcmdVideoItemModel && e.bvid == item.bvid,
+      );
+    }
+    if (idx < 0) return;
+    if (controller.lastRefreshAt != null && idx < controller.lastRefreshAt!) {
+      controller.lastRefreshAt = controller.lastRefreshAt! - 1;
+    }
+    list.removeAt(idx);
+    BbInspectService.instance.recordFolded(
+      BbFoldedItem(
+        bvid: entry.detail.bvid,
+        title: entry.detail.title,
+        author: entry.detail.ownerName,
+        mid: entry.detail.mid,
+        reason: entry.report.label,
+        score: entry.v2.roundedScore,
+        rawItem: item,
+      ),
+    );
+    controller.loadingState.refresh();
+  }
+
+  void _restoreFoldedItem(BbFoldedItem folded) {
+    final list = controller.loadingState.value.data;
+    if (list == null || folded.rawItem == null) return;
+    list.insert(0, folded.rawItem);
+    if (controller.lastRefreshAt != null) {
+      controller.lastRefreshAt = controller.lastRefreshAt! + 1;
+    }
+    controller.loadingState.refresh();
+  }
 
   Widget _buildBody(
+    BuildContext context,
     ColorScheme colorScheme,
     LoadingState<List<dynamic>?> loadingState,
   ) {
+    final delegate = _gridDelegate(context);
     return switch (loadingState) {
-      Loading() => _buildSkeleton,
+      Loading() => _buildSkeleton(delegate),
       Success(:final response) =>
         response != null && response.isNotEmpty
             ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
+                gridDelegate: delegate,
                 itemBuilder: (context, index) {
                   if (index == response.length - 1) {
                     controller.onLoadMore();
@@ -119,25 +187,20 @@ class _RcmdPageState extends State<RcmdPage>
                     final actualIndex = index > controller.lastRefreshAt!
                         ? index - 1
                         : index;
+                    final item = response[actualIndex];
                     return VideoCardV(
-                      videoItem: response[actualIndex],
-                      onRemove: () {
-                        if (controller.lastRefreshAt != null &&
-                            actualIndex < controller.lastRefreshAt!) {
-                          controller.lastRefreshAt =
-                              controller.lastRefreshAt! - 1;
-                        }
-                        controller.loadingState
-                          ..value.data!.removeAt(actualIndex)
-                          ..refresh();
-                      },
+                      videoItem: item,
+                      enableBbInspect: true,
+                      onAutoFold: (entry) => _foldRcmdItem(item, entry),
+                      onRemove: () => _removeRcmdItem(item),
                     );
                   } else {
+                    final item = response[index];
                     return VideoCardV(
-                      videoItem: response[index],
-                      onRemove: () => controller.loadingState
-                        ..value.data!.removeAt(index)
-                        ..refresh(),
+                      videoItem: item,
+                      enableBbInspect: true,
+                      onAutoFold: (entry) => _foldRcmdItem(item, entry),
+                      onRemove: () => _removeRcmdItem(item),
                     );
                   }
                 },
@@ -153,11 +216,12 @@ class _RcmdPageState extends State<RcmdPage>
     };
   }
 
-  Widget get _buildSkeleton => SliverGrid(
-    gridDelegate: gridDelegate,
-    delegate: const SliverSingleChildDelegate(
-      count: 10,
-      child: VideoCardVSkeleton(),
-    ),
-  );
+  Widget _buildSkeleton(SliverGridDelegateWithExtentAndRatio delegate) =>
+      SliverGrid(
+        gridDelegate: delegate,
+        delegate: const SliverSingleChildDelegate(
+          count: 10,
+          child: VideoCardVSkeleton(),
+        ),
+      );
 }

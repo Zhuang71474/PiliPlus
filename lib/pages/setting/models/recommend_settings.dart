@@ -1,3 +1,4 @@
+import 'package:PiliPlus/bb_pro/quality_analyzer.dart';
 import 'package:PiliPlus/http/video.dart';
 import 'package:PiliPlus/models/common/rcmd_source.dart';
 import 'package:PiliPlus/pages/rcmd/controller.dart';
@@ -108,7 +109,73 @@ List<SettingsModel> get recommendSettings => [
     defaultVal: true,
     onChanged: (value) => RecommendFilter.applyFilterToRelatedVideos = value,
   ),
+  SwitchModel(
+    title: 'Better Bili Pro 质量引擎',
+    subtitle: '启用 V2 评分模型、AI 识别与双级内容精筛',
+    leading: const Icon(Icons.verified_outlined),
+    setKey: SettingBoxKey.bbProEnabled,
+    defaultVal: true,
+    onChanged: (value) {
+      RecommendFilter.bbProEnabled = value;
+      try {
+        Get.find<RcmdController>().loadingState.refresh();
+      } catch (_) {}
+    },
+  ),
+  SwitchModel(
+    title: 'L1 增强过滤（AI/标题党/洗稿）',
+    subtitle: '在首页与相关推荐中自动滤除蓝光洗稿、多标签矩阵号、数字营销号与低质标题党',
+    leading: const Icon(Icons.filter_alt_outlined),
+    setKey: SettingBoxKey.bbProL1Enhanced,
+    defaultVal: true,
+    onChanged: (value) => RecommendFilter.bbProL1Enhanced = value,
+  ),
+  SwitchModel(
+    title: '首页卡片自动验货（V2 评分条）',
+    subtitle: '停留可见卡片匿名查实投币/收藏/AI声明，防风控限速2并发',
+    leading: const Icon(Icons.analytics_outlined),
+    setKey: SettingBoxKey.bbProAutoInspect,
+    defaultVal: true,
+    onChanged: (_) {
+      try {
+        Get.find<RcmdController>().loadingState.refresh();
+      } catch (_) {}
+    },
+  ),
+  NormalModel(
+    title: '验货自动折叠级别',
+    getSubtitle: () => Pref.bbProAutoFoldLevel.label,
+    leading: const Icon(Icons.auto_awesome_motion_outlined),
+    onTap: _showBbAutoFoldDialog,
+  ),
+  SwitchModel(
+    title: '播放页质量条与 AI 预警',
+    subtitle: '零额外请求显示 V2 评分、币赞比/投币率与 AIGC 一键屏蔽条',
+    leading: const Icon(Icons.fact_check_outlined),
+    setKey: SettingBoxKey.bbProPlayBar,
+    defaultVal: true,
+  ),
 ];
+
+Future<void> _showBbAutoFoldDialog(
+  BuildContext context,
+  VoidCallback setState,
+) async {
+  final res = await showDialog<BbAutoFoldLevel>(
+    context: context,
+    builder: (context) => SelectDialog<BbAutoFoldLevel>(
+      title: '验货自动折叠级别',
+      value: Pref.bbProAutoFoldLevel,
+      values: BbAutoFoldLevel.values.map((e) => (e, e.label)).toList(),
+    ),
+  );
+  if (res != null) {
+    GStorage.setting
+        .put(SettingBoxKey.bbProAutoFoldLevel, res.index)
+        .whenComplete(setState);
+    SmartDialog.showToast('已切换为：${res.label}');
+  }
+}
 
 Future<void> _showRcmdSourceDialog(
   BuildContext context,

@@ -1,3 +1,5 @@
+import 'package:PiliPlus/bb_pro/quality_analyzer.dart';
+import 'package:PiliPlus/models/model_rec_video_item.dart';
 import 'package:PiliPlus/models/model_video.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 
@@ -7,6 +9,8 @@ abstract final class RecommendFilter {
   static int minLikeRatioForRecommend = Pref.minLikeRatioForRecommend;
   static bool exemptFilterForFollowed = Pref.exemptFilterForFollowed;
   static bool applyFilterToRelatedVideos = Pref.applyFilterToRelatedVideos;
+  static bool bbProEnabled = Pref.bbProEnabled;
+  static bool bbProL1Enhanced = Pref.bbProL1Enhanced;
   static RegExp rcmdRegExp = RegExp(
     Pref.banWordForRecommend,
     caseSensitive: false,
@@ -43,10 +47,27 @@ abstract final class RecommendFilter {
     return duration > 0 && duration < minDurationForRcmd;
   }
 
+  static bool filterBbProL1(BaseVideoItemModel videoItem) {
+    if (!bbProEnabled || !bbProL1Enhanced) return false;
+    final rcmdReason = videoItem is BaseRcmdVideoItemModel
+        ? videoItem.rcmdReason
+        : null;
+    return evaluateL1Block(
+          title: videoItem.title,
+          author: videoItem.owner.name,
+          rcmdReason: rcmdReason,
+          durationSec: videoItem.duration > 0 ? videoItem.duration : 0,
+          isFollowed: videoItem.isFollowed,
+          exemptFollowed: exemptFilterForFollowed,
+        ) !=
+        null;
+  }
+
   /// related/[filterWithExempt]
   static bool filterAll(BaseVideoItemModel videoItem) {
     return filterDuration(videoItem.duration) ||
         filterLikeRatio(videoItem.stat.like, videoItem.stat.view) ||
-        filterTitle(videoItem.title);
+        filterTitle(videoItem.title) ||
+        filterBbProL1(videoItem);
   }
 }

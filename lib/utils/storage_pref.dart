@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:PiliPlus/bb_pro/quality_analyzer.dart';
 import 'package:PiliPlus/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart'
     show deviceTouchSlop;
 import 'package:PiliPlus/common/widgets/pair.dart';
@@ -1126,4 +1127,23 @@ abstract final class Pref {
 
   static bool get autoWearMedal =>
       _setting.get(SettingBoxKey.autoWearMedal, defaultValue: false);
+
+  static bool get bbProEnabled =>
+      _setting.get(SettingBoxKey.bbProEnabled, defaultValue: true);
+
+  static bool get bbProL1Enhanced =>
+      _setting.get(SettingBoxKey.bbProL1Enhanced, defaultValue: true);
+
+  static bool get bbProAutoInspect =>
+      _setting.get(SettingBoxKey.bbProAutoInspect, defaultValue: true);
+
+  static BbAutoFoldLevel get bbProAutoFoldLevel => BbAutoFoldLevel.fromIndex(
+    _setting.get(
+      SettingBoxKey.bbProAutoFoldLevel,
+      defaultValue: BbAutoFoldLevel.aiAndLow.index,
+    ),
+  );
+
+  static bool get bbProPlayBar =>
+      _setting.get(SettingBoxKey.bbProPlayBar, defaultValue: true);
 }
