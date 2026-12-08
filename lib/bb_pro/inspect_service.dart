@@ -348,9 +348,9 @@ class BbFoldedItem {
 
 class _BbChannel {
   final ValueNotifier<BbInspectState> notifier;
-  int refCount;
+  int refCount = 1;
 
-  _BbChannel(this.notifier, {this.refCount = 1});
+  _BbChannel(this.notifier);
 }
 
 class BbInspectService {

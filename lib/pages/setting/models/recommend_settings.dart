@@ -148,10 +148,10 @@ List<SettingsModel> get recommendSettings => [
     leading: const Icon(Icons.auto_awesome_motion_outlined),
     onTap: _showBbAutoFoldDialog,
   ),
-  SwitchModel(
+  const SwitchModel(
     title: '播放页质量条与 AI 预警',
     subtitle: '零额外请求显示 V2 评分、币赞比/投币率与 AIGC 一键屏蔽条',
-    leading: const Icon(Icons.fact_check_outlined),
+    leading: Icon(Icons.fact_check_outlined),
     setKey: SettingBoxKey.bbProPlayBar,
     defaultVal: true,
   ),
