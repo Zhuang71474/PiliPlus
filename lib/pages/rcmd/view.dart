@@ -35,9 +35,8 @@ class _RcmdPageState extends State<RcmdPage>
   Widget build(BuildContext context) {
     super.build(context);
     final colorScheme = ColorScheme.of(context);
-    final feedChild = Container(
-      clipBehavior: .hardEdge,
-      margin: const .symmetric(horizontal: 7),
+    final feedChild = Padding(
+      padding: const .symmetric(horizontal: 7),
       child: refreshIndicator(
         key: controller.refreshKey,
         onRefresh: controller.onRefresh,
