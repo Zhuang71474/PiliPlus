@@ -180,23 +180,26 @@ class _MainAppState extends PopScopeState<MainApp>
               ),
             ),
           ),
-          child: Obx(
-            () => NavigationBar(
-              height: 54,
-              indicatorColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              maintainBottomViewPadding: true,
-              onDestinationSelected: _mainController.setIndex,
-              selectedIndex: _mainController.selectedIndex.value,
-              destinations: _mainController.navigationBars
-                  .map(
-                    (e) => NavigationDestination(
-                      label: e.label,
-                      icon: _buildIcon(type: e),
-                      selectedIcon: _buildIcon(type: e, selected: true),
-                    ),
-                  )
-                  .toList(),
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.15,
+            child: Obx(
+              () => NavigationBar(
+                height: 54,
+                indicatorColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                maintainBottomViewPadding: true,
+                onDestinationSelected: _mainController.setIndex,
+                selectedIndex: _mainController.selectedIndex.value,
+                destinations: _mainController.navigationBars
+                    .map(
+                      (e) => NavigationDestination(
+                        label: e.label,
+                        icon: _buildIcon(type: e),
+                        selectedIcon: _buildIcon(type: e, selected: true),
+                      ),
+                    )
+                    .toList(),
+              ),
             ),
           ),
         );

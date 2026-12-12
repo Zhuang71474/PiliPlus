@@ -152,56 +152,78 @@ class VideoCardV extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                              child: Padding(
-                                padding: const .fromLTRB(6, 14, 6, 4),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      StatType.play.iconData,
-                                      size: 12,
-                                      color: Colors.white,
-                                    ),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      NumUtils.numFormat(videoItem.stat.view),
-                                      style: const TextStyle(
-                                        fontSize: 10.5,
-                                        height: 1.1,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    if (videoItem.goto != 'picture') ...[
-                                      const SizedBox(width: 6),
-                                      Icon(
-                                        StatType.danmaku.iconData,
-                                        size: 12,
-                                        color: Colors.white,
-                                      ),
-                                      const SizedBox(width: 2),
-                                      Text(
-                                        NumUtils.numFormat(
-                                          videoItem.stat.danmu,
+                              child: MediaQuery.withClampedTextScaling(
+                                maxScaleFactor: 1.15,
+                                child: Padding(
+                                  padding: const .fromLTRB(6, 14, 6, 4),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              StatType.play.iconData,
+                                              size: 12,
+                                              color: Colors.white,
+                                            ),
+                                            const SizedBox(width: 2),
+                                            Flexible(
+                                              child: Text(
+                                                NumUtils.numFormat(
+                                                  videoItem.stat.view,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: .clip,
+                                                style: const TextStyle(
+                                                  fontSize: 10.5,
+                                                  height: 1.1,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                            if (videoItem.goto !=
+                                                'picture') ...[
+                                              const SizedBox(width: 6),
+                                              Icon(
+                                                StatType.danmaku.iconData,
+                                                size: 12,
+                                                color: Colors.white,
+                                              ),
+                                              const SizedBox(width: 2),
+                                              Flexible(
+                                                child: Text(
+                                                  NumUtils.numFormat(
+                                                    videoItem.stat.danmu,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow: .clip,
+                                                  style: const TextStyle(
+                                                    fontSize: 10.5,
+                                                    height: 1.1,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ],
                                         ),
-                                        style: const TextStyle(
-                                          fontSize: 10.5,
-                                          height: 1.1,
-                                          color: Colors.white,
-                                        ),
                                       ),
+                                      if (videoItem.duration > 0) ...[
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          DurationUtils.formatDuration(
+                                            videoItem.duration,
+                                          ),
+                                          maxLines: 1,
+                                          style: const TextStyle(
+                                            fontSize: 10.5,
+                                            height: 1.1,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
                                     ],
-                                    const Spacer(),
-                                    if (videoItem.duration > 0)
-                                      Text(
-                                        DurationUtils.formatDuration(
-                                          videoItem.duration,
-                                        ),
-                                        style: const TextStyle(
-                                          fontSize: 10.5,
-                                          height: 1.1,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -254,88 +276,91 @@ class VideoCardV extends StatelessWidget {
   Widget content(BuildContext context) {
     final theme = Theme.of(context);
     return Expanded(
-      child: Padding(
-        padding: const .fromLTRB(6, 5, 6, 5),
-        child: Column(
-          crossAxisAlignment: .start,
-          children: [
-            Expanded(
-              child: Text(
-                videoItem.title,
-                maxLines: 2,
-                overflow: .ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  height: 1.25,
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.25,
+        child: Padding(
+          padding: const .fromLTRB(6, 5, 6, 5),
+          child: Column(
+            crossAxisAlignment: .start,
+            children: [
+              Expanded(
+                child: Text(
+                  videoItem.title,
+                  maxLines: 2,
+                  overflow: .ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.25,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 3),
-            Row(
-              spacing: 3,
-              children: [
-                if (videoItem.goto == 'bangumi')
-                  PBadge(
-                    text: videoItem.pgcBadge,
-                    isStack: false,
-                    size: .small,
-                    type: .line_primary,
-                    fontSize: 9,
-                  ),
-                if (videoItem.rcmdReason != null)
-                  PBadge(
-                    text: videoItem.rcmdReason,
-                    isStack: false,
-                    size: .small,
-                    type: .secondary,
-                    fontSize: 9.5,
-                  ),
-                if (videoItem.goto == 'picture')
-                  const PBadge(
-                    text: '动态',
-                    isStack: false,
-                    size: .small,
-                    type: .line_primary,
-                    fontSize: 9,
-                  ),
-                if (videoItem.isFollowed)
-                  const PBadge(
-                    text: '已关注',
-                    isStack: false,
-                    size: .small,
-                    type: .secondary,
-                    fontSize: 9.5,
-                  ),
-                Expanded(
-                  flex: 1,
-                  child: Text(
-                    videoItem.owner.name.toString(),
-                    maxLines: 1,
-                    overflow: .ellipsis,
-                    semanticsLabel: 'UP：${videoItem.owner.name}',
-                    style: TextStyle(
-                      height: 1.2,
-                      fontSize: 11,
-                      color: theme.colorScheme.outline,
+              const SizedBox(height: 3),
+              Row(
+                spacing: 3,
+                children: [
+                  if (videoItem.goto == 'bangumi')
+                    PBadge(
+                      text: videoItem.pgcBadge,
+                      isStack: false,
+                      size: .small,
+                      type: .line_primary,
+                      fontSize: 9,
+                    ),
+                  if (videoItem.rcmdReason != null)
+                    PBadge(
+                      text: videoItem.rcmdReason,
+                      isStack: false,
+                      size: .small,
+                      type: .secondary,
+                      fontSize: 9.5,
+                    ),
+                  if (videoItem.goto == 'picture')
+                    const PBadge(
+                      text: '动态',
+                      isStack: false,
+                      size: .small,
+                      type: .line_primary,
+                      fontSize: 9,
+                    ),
+                  if (videoItem.isFollowed)
+                    const PBadge(
+                      text: '已关注',
+                      isStack: false,
+                      size: .small,
+                      type: .secondary,
+                      fontSize: 9.5,
+                    ),
+                  Expanded(
+                    flex: 1,
+                    child: Text(
+                      videoItem.owner.name.toString(),
+                      maxLines: 1,
+                      overflow: .ellipsis,
+                      semanticsLabel: 'UP：${videoItem.owner.name}',
+                      style: TextStyle(
+                        height: 1.2,
+                        fontSize: 11,
+                        color: theme.colorScheme.outline,
+                      ),
                     ),
                   ),
-                ),
-                if (videoItem.goto == 'av') const SizedBox(width: 12),
-              ],
-            ),
-            if (_useBottomBar) ...[
-              const SizedBox(height: 3),
-              BbCompactInspectBar(
-                bvid: videoItem.bvid!,
-                title: videoItem.title,
-                author: videoItem.owner.name ?? '',
-                mid: videoItem.owner.mid ?? 0,
-                isFollowed: videoItem.isFollowed,
-                onRemove: onRemove,
-                onAutoFold: onAutoFold,
+                  if (videoItem.goto == 'av') const SizedBox(width: 12),
+                ],
               ),
+              if (_useBottomBar) ...[
+                const SizedBox(height: 3),
+                BbCompactInspectBar(
+                  bvid: videoItem.bvid!,
+                  title: videoItem.title,
+                  author: videoItem.owner.name ?? '',
+                  mid: videoItem.owner.mid ?? 0,
+                  isFollowed: videoItem.isFollowed,
+                  onRemove: onRemove,
+                  onAutoFold: onAutoFold,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

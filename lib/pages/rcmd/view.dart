@@ -97,12 +97,15 @@ class _RcmdPageState extends State<RcmdPage>
         Pref.bbProEnabled &&
         Pref.bbProAutoInspect &&
         Pref.bbProCardBadgeStyle == BbCardBadgeStyle.bottomBar;
+    final clampedScaler = MediaQuery.textScalerOf(context).clamp(
+      maxScaleFactor: 1.25,
+    );
     return SliverGridDelegateWithExtentAndRatio(
       mainAxisSpacing: 6,
       crossAxisSpacing: 6,
       maxCrossAxisExtent: Pref.recommendCardWidth,
       childAspectRatio: Style.aspectRatio,
-      mainAxisExtent: MediaQuery.textScalerOf(context).scale(
+      mainAxisExtent: clampedScaler.scale(
         showBottomBar ? 90 : 66,
       ),
     );
