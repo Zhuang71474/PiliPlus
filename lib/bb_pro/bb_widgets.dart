@@ -385,13 +385,13 @@ class _BbCompactInspectBarState extends State<BbCompactInspectBar> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.bg,
-          borderRadius: const BorderRadius.all(Radius.circular(4)),
+          borderRadius: const BorderRadius.all(Radius.circular(3.5)),
           border: colors.border != null
-              ? Border.all(color: colors.border!, width: 0.7)
+              ? Border.all(color: colors.border!, width: 0.6)
               : null,
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -402,7 +402,7 @@ class _BbCompactInspectBarState extends State<BbCompactInspectBar> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 10,
-                    height: 1.15,
+                    height: 1.1,
                     fontWeight: FontWeight.w600,
                     color: colors.fg,
                   ),
@@ -1324,37 +1324,50 @@ class BbFoldedFloatingPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = ColorScheme.of(context);
+    final isDark = cs.brightness == Brightness.dark;
+    final fgColor = isDark ? cs.onSurfaceVariant : const Color(0xFF61666D);
     return ValueListenableBuilder<List<BbFoldedItem>>(
       valueListenable: BbInspectService.instance.foldedItems,
       builder: (context, items, _) {
         if (items.isEmpty) return const SizedBox.shrink();
         return Material(
-          elevation: 2.5,
-          color: cs.secondaryContainer.withValues(alpha: 0.94),
-          borderRadius: const BorderRadius.all(Radius.circular(18)),
+          elevation: 1,
+          shadowColor: Colors.black26,
+          color: isDark
+              ? cs.surfaceContainerHigh.withValues(alpha: 0.8)
+              : Colors.white.withValues(alpha: 0.86),
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: isDark
+                  ? cs.outline.withValues(alpha: 0.22)
+                  : const Color(0xFFDCDFE4),
+              width: 0.6,
+            ),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => _showFoldedSheet(context, onRestore),
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 6,
+                horizontal: 8,
+                vertical: 4,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.filter_alt_outlined,
-                    size: 14,
-                    color: cs.onSecondaryContainer,
+                    size: 12,
+                    color: cs.primary,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 3),
                   Text(
                     '筛除 ${items.length}',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 10.5,
+                      height: 1.15,
                       fontWeight: FontWeight.w600,
-                      color: cs.onSecondaryContainer,
+                      color: fgColor,
                     ),
                   ),
                 ],

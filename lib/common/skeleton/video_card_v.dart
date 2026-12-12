@@ -18,45 +18,29 @@ class VideoCardVSkeleton extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: color,
-              borderRadius: const .vertical(top: Style.imgRadius),
+              borderRadius: const .vertical(top: .circular(6)),
             ),
           ),
         ),
         Expanded(
           child: Padding(
-            padding: const .fromLTRB(4, 5, 6, 6),
+            padding: const .fromLTRB(6, 5, 6, 5),
             child: Column(
               crossAxisAlignment: .start,
               mainAxisAlignment: .spaceBetween,
               children: [
-                Container(width: 200, height: 13, color: color),
+                Container(width: 200, height: 12, color: color),
                 Container(
-                  height: 13,
-                  width: 140,
+                  height: 12,
+                  width: 130,
                   color: color,
-                  margin: const .only(top: 5),
+                  margin: const .only(top: 4),
                 ),
                 const Spacer(),
-                Row(
-                  spacing: 8,
-                  children: [
-                    Container(
-                      height: 11,
-                      color: color,
-                      width: 40,
-                    ),
-                    Container(
-                      height: 11,
-                      color: color,
-                      width: 40,
-                    ),
-                  ],
-                ),
                 Container(
-                  height: 11,
-                  width: 75,
+                  height: 10,
+                  width: 72,
                   color: color,
-                  margin: const .only(top: 5),
                 ),
               ],
             ),

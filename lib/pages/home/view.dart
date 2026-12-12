@@ -40,12 +40,24 @@ class _HomePageState extends CommonPageState<HomePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final isDark = _colorScheme.brightness == Brightness.dark;
+    final headerBg = isDark ? _colorScheme.surface : Colors.white;
     Widget tabBar;
     if (_homeController.tabs.length > 1) {
-      tabBar = Padding(
-        padding: const EdgeInsets.only(top: 4),
+      tabBar = DecoratedBox(
+        decoration: BoxDecoration(
+          color: headerBg,
+          border: Border(
+            bottom: BorderSide(
+              color: isDark
+                  ? _colorScheme.outline.withValues(alpha: 0.12)
+                  : const Color(0xFFE7E8EA),
+              width: 0.5,
+            ),
+          ),
+        ),
         child: SizedBox(
-          height: 42,
+          height: 36,
           width: double.infinity,
           child: TabBar(
             controller: _homeController.tabController,
@@ -53,6 +65,17 @@ class _HomePageState extends CommonPageState<HomePage>
             isScrollable: true,
             dividerColor: Colors.transparent,
             dividerHeight: 0,
+            indicatorWeight: 2.5,
+            indicatorSize: TabBarIndicatorSize.label,
+            labelPadding: const .symmetric(horizontal: 12),
+            labelStyle: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+            unselectedLabelStyle: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.normal,
+            ),
             splashBorderRadius: Style.mdRadius,
             tabAlignment: TabAlignment.center,
             onTap: (_) {
@@ -67,17 +90,20 @@ class _HomePageState extends CommonPageState<HomePage>
       if (_homeController.hideTopBar &&
           _mainController.barHideType == .instant) {
         tabBar = Material(
-          color: _colorScheme.surface,
+          color: headerBg,
           child: tabBar,
         );
       }
     } else {
-      tabBar = const SizedBox(height: 6);
+      tabBar = const SizedBox(height: 4);
     }
     return Column(
       children: [
         if (!_mainController.useSideBar && MediaQuery.isPortraitOf(context))
-          customAppBar(),
+          Material(
+            color: headerBg,
+            child: customAppBar(),
+          ),
         tabBar,
         Expanded(
           child: onBuild(
@@ -92,14 +118,14 @@ class _HomePageState extends CommonPageState<HomePage>
   }
 
   Widget customAppBar() {
-    const padding = EdgeInsets.fromLTRB(14, 6, 14, 0);
+    const padding = EdgeInsets.fromLTRB(12, 4, 10, 2);
     final child = Row(
       children: [
+        userAvatar(colorScheme: _colorScheme, mainController: _mainController),
+        const SizedBox(width: 10),
         searchBar(),
         const SizedBox(width: 4),
         msgBadge(_mainController),
-        const SizedBox(width: 8),
-        userAvatar(colorScheme: _colorScheme, mainController: _mainController),
       ],
     );
     if (_homeController.hideTopBar) {
@@ -143,18 +169,19 @@ class _HomePageState extends CommonPageState<HomePage>
   }
 
   Widget searchBar() {
-    const borderRadius = BorderRadius.all(Radius.circular(25));
+    const borderRadius = BorderRadius.all(Radius.circular(18));
+    final isDark = _colorScheme.brightness == Brightness.dark;
     return Expanded(
       child: SizedBox(
-        height: 44,
+        height: 34,
         child: Material(
           borderRadius: borderRadius,
-          color: _colorScheme.onSecondaryContainer.withValues(alpha: 0.05),
+          color: isDark
+              ? _colorScheme.onSecondaryContainer.withValues(alpha: 0.08)
+              : const Color(0xFFF1F2F3),
           child: InkWell(
             borderRadius: borderRadius,
-            splashColor: _colorScheme.primaryContainer.withValues(
-              alpha: 0.3,
-            ),
+            splashColor: _colorScheme.primary.withValues(alpha: 0.14),
             onTap: () => Get.toNamed(
               '/search',
               parameters: _homeController.enableSearchWord
@@ -163,24 +190,28 @@ class _HomePageState extends CommonPageState<HomePage>
             ),
             child: Row(
               children: [
-                const SizedBox(width: 14),
+                const SizedBox(width: 11),
                 Icon(
                   Icons.search_outlined,
-                  color: _colorScheme.onSecondaryContainer,
+                  size: 18,
+                  color: _colorScheme.outline,
                   semanticLabel: '搜索',
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 7),
                 Expanded(
                   child: Obx(
                     () => Text(
                       _homeController.defaultSearch.value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: _colorScheme.outline),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: _colorScheme.outline,
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 5),
+                const SizedBox(width: 8),
               ],
             ),
           ),
@@ -204,8 +235,8 @@ Widget userAvatar({
             children: [
               NetworkImgLayer(
                 type: .avatar,
-                width: 34,
-                height: 34,
+                width: 32,
+                height: 32,
                 src: mainController.accountService.face.value,
               ),
               Positioned.fill(
@@ -246,8 +277,8 @@ Widget userAvatar({
           );
         }
         return SizedBox(
-          width: 38,
-          height: 38,
+          width: 34,
+          height: 34,
           child: IconButton(
             tooltip: '点击登录',
             style: IconButton.styleFrom(
@@ -257,7 +288,7 @@ Widget userAvatar({
             onPressed: mainController.toMinePage,
             icon: Icon(
               Icons.person_rounded,
-              size: 22,
+              size: 20,
               color: colorScheme.primary,
             ),
           ),
@@ -273,22 +304,28 @@ Widget msgBadge(MainController mainController) {
       if (mainController.accountService.isLogin.value) {
         final count = mainController.msgUnReadCount.value;
         final isNumBadge = mainController.msgBadgeMode == .number;
-        return IconButton(
-          tooltip: '消息',
-          onPressed: () {
-            mainController
-              ..clearUnreadMsg()
-              ..lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
-            Get.toNamed('/whisper');
-          },
-          icon: Badge(
-            isLabelVisible:
-                mainController.msgBadgeMode != .hidden && count != null,
-            alignment: isNumBadge
-                ? const Alignment(0.0, -0.85)
-                : const Alignment(1.0, -0.85),
-            label: isNumBadge && count != null ? Text(count) : null,
-            child: const Icon(Icons.notifications_none),
+        return SizedBox(
+          width: 34,
+          height: 34,
+          child: IconButton(
+            tooltip: '消息',
+            padding: .zero,
+            iconSize: 21,
+            onPressed: () {
+              mainController
+                ..clearUnreadMsg()
+                ..lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
+              Get.toNamed('/whisper');
+            },
+            icon: Badge(
+              isLabelVisible:
+                  mainController.msgBadgeMode != .hidden && count != null,
+              alignment: isNumBadge
+                  ? const Alignment(0.0, -0.85)
+                  : const Alignment(1.0, -0.85),
+              label: isNumBadge && count != null ? Text(count) : null,
+              child: const Icon(Icons.notifications_none),
+            ),
           ),
         );
       }

@@ -168,20 +168,36 @@ class _MainAppState extends PopScopeState<MainApp>
           ),
         );
       } else if (_mainController.enableMYBar) {
-        bottomNav = Obx(
-          () => NavigationBar(
-            maintainBottomViewPadding: true,
-            onDestinationSelected: _mainController.setIndex,
-            selectedIndex: _mainController.selectedIndex.value,
-            destinations: _mainController.navigationBars
-                .map(
-                  (e) => NavigationDestination(
-                    label: e.label,
-                    icon: _buildIcon(type: e),
-                    selectedIcon: _buildIcon(type: e, selected: true),
-                  ),
-                )
-                .toList(),
+        final isDark = _colorScheme.brightness == Brightness.dark;
+        bottomNav = DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(
+                color: isDark
+                    ? _colorScheme.outline.withValues(alpha: 0.14)
+                    : const Color(0xFFE7E8EA),
+                width: 0.5,
+              ),
+            ),
+          ),
+          child: Obx(
+            () => NavigationBar(
+              height: 54,
+              indicatorColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              maintainBottomViewPadding: true,
+              onDestinationSelected: _mainController.setIndex,
+              selectedIndex: _mainController.selectedIndex.value,
+              destinations: _mainController.navigationBars
+                  .map(
+                    (e) => NavigationDestination(
+                      label: e.label,
+                      icon: _buildIcon(type: e),
+                      selectedIcon: _buildIcon(type: e, selected: true),
+                    ),
+                  )
+                  .toList(),
+            ),
           ),
         );
       } else {

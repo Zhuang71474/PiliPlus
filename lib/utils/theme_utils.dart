@@ -7,6 +7,10 @@ import 'package:flutter/foundation.dart' show PlatformDispatcher;
 import 'package:material_ui/material_ui.dart';
 
 abstract final class ThemeUtils {
+  static const Color biliPink = Color(0xFFFB7299);
+  static const Color biliLightBg = Color(0xFFF1F2F3);
+  static const Color biliMutedText = Color(0xFF61666D);
+
   static late ThemeData lightTheme;
 
   static late ThemeData darkTheme;
@@ -57,9 +61,31 @@ abstract final class ThemeUtils {
       );
     }
 
+    final effectiveScheme = isDark
+        ? colorScheme.copyWith(
+            primary: biliPink,
+            surfaceTint: Colors.transparent,
+          )
+        : colorScheme.copyWith(
+            primary: biliPink,
+            onPrimary: Colors.white,
+            surface: biliLightBg,
+            surfaceContainerLowest: Colors.white,
+            surfaceContainerLow: Colors.white,
+            surfaceContainer: Colors.white,
+            surfaceContainerHigh: const Color(0xFFF6F7F8),
+            surfaceContainerHighest: const Color(0xFFECEEF0),
+            surfaceTint: Colors.transparent,
+          );
+    final surfaceWhiteOrDark = isDark ? effectiveScheme.surface : Colors.white;
+    final unselectedNavColor =
+        isDark ? effectiveScheme.onSurfaceVariant : biliMutedText;
+
     final theme = ThemeData(
       useMaterial3: true,
-      colorScheme: colorScheme,
+      colorScheme: effectiveScheme,
+      canvasColor: isDark ? effectiveScheme.surface : biliLightBg,
+      scaffoldBackgroundColor: isDark ? effectiveScheme.surface : biliLightBg,
       fontFamily: fontFamily,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
@@ -67,42 +93,82 @@ abstract final class ThemeUtils {
         titleSpacing: 0,
         centerTitle: false,
         scrolledUnderElevation: 0,
-        backgroundColor: colorScheme.surface,
+        backgroundColor: surfaceWhiteOrDark,
+        surfaceTintColor: Colors.transparent,
         titleTextStyle: TextStyle(
           fontSize: 16,
           fontWeight: fontWeight,
           fontFamily: fontFamily,
-          color: colorScheme.onSurface,
+          color: effectiveScheme.onSurface,
         ),
       ),
+      tabBarTheme: TabBarThemeData(
+        indicatorColor: biliPink,
+        labelColor: biliPink,
+        unselectedLabelColor: unselectedNavColor,
+        dividerColor: Colors.transparent,
+        indicatorSize: TabBarIndicatorSize.label,
+      ),
       navigationBarTheme: NavigationBarThemeData(
-        surfaceTintColor: isDark ? colorScheme.surfaceContainerHighest : null,
+        height: 54,
+        backgroundColor: surfaceWhiteOrDark,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: Colors.transparent,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 22,
+            color: selected ? biliPink : unselectedNavColor,
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 11,
+            height: 1.1,
+            fontFamily: fontFamily,
+            fontWeight: selected ? FontWeight.w600 : fontWeight,
+            color: selected ? biliPink : unselectedNavColor,
+          );
+        }),
+      ),
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: surfaceWhiteOrDark,
+        selectedItemColor: biliPink,
+        unselectedItemColor: unselectedNavColor,
+        elevation: 0,
       ),
       snackBarTheme: SnackBarThemeData(
         elevation: 20,
-        actionTextColor: colorScheme.primary,
-        closeIconColor: colorScheme.secondary,
-        backgroundColor: colorScheme.secondaryContainer,
+        actionTextColor: effectiveScheme.primary,
+        closeIconColor: effectiveScheme.secondary,
+        backgroundColor: effectiveScheme.secondaryContainer,
         contentTextStyle: TextStyle(
           fontFamily: fontFamily,
           fontWeight: fontWeight,
-          color: colorScheme.onSecondaryContainer,
+          color: effectiveScheme.onSecondaryContainer,
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        surfaceTintColor: isDark ? colorScheme.surfaceContainerHighest : null,
+        color: isDark ? effectiveScheme.surfaceContainerHigh : Colors.white,
+        surfaceTintColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
-        elevation: 1,
+        elevation: 0,
         margin: EdgeInsets.zero,
+        color: isDark ? effectiveScheme.surfaceContainer : Colors.white,
         shadowColor: Colors.transparent,
-        surfaceTintColor: isDark ? colorScheme.onSurfaceVariant : null,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: Style.borderRadius6,
+        ),
       ),
       progressIndicatorTheme: isDark
           ? ProgressIndicatorThemeData(
               // ignore: deprecated_member_use
               year2023: false,
-              refreshBackgroundColor: colorScheme.onInverseSurface,
+              refreshBackgroundColor: effectiveScheme.onInverseSurface,
             )
           // ignore: deprecated_member_use
           : const ProgressIndicatorThemeData(year2023: false),
@@ -111,13 +177,15 @@ abstract final class ThemeUtils {
           fontSize: 18,
           fontWeight: fontWeight,
           fontFamily: fontFamily,
-          color: colorScheme.onSurface,
+          color: effectiveScheme.onSurface,
         ),
-        backgroundColor: colorScheme.surface,
+        backgroundColor: surfaceWhiteOrDark,
+        surfaceTintColor: Colors.transparent,
         constraints: const BoxConstraints(minWidth: 280, maxWidth: 420),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: colorScheme.surface,
+        backgroundColor: surfaceWhiteOrDark,
+        surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
           borderRadius: Style.bottomSheetRadius,
         ),
@@ -137,7 +205,7 @@ abstract final class ThemeUtils {
         ),
       ),
       cupertinoOverrideTheme: CupertinoThemeData(
-        selectionHandleColor: colorScheme.primary,
+        selectionHandleColor: effectiveScheme.primary,
       ),
       switchTheme: const SwitchThemeData(
         padding: .zero,

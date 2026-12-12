@@ -37,8 +37,7 @@ class _RcmdPageState extends State<RcmdPage>
     final colorScheme = ColorScheme.of(context);
     final feedChild = Container(
       clipBehavior: .hardEdge,
-      margin: const .symmetric(horizontal: Style.safeSpace),
-      decoration: const BoxDecoration(borderRadius: Style.mdRadius),
+      margin: const .symmetric(horizontal: 6),
       child: refreshIndicator(
         key: controller.refreshKey,
         onRefresh: controller.onRefresh,
@@ -47,7 +46,7 @@ class _RcmdPageState extends State<RcmdPage>
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverPadding(
-              padding: const .only(top: Style.cardSpace, bottom: 100),
+              padding: const .only(top: 6, bottom: 84),
               sliver: Obx(
                 () => _buildBody(
                   context,
@@ -64,10 +63,10 @@ class _RcmdPageState extends State<RcmdPage>
       children: [
         feedChild,
         Positioned(
-          right: 12,
+          right: 10,
           bottom:
               MediaQuery.paddingOf(context).bottom +
-              (PlatformUtils.isDesktop && Pref.showRefreshFAB ? 148 : 84),
+              (PlatformUtils.isDesktop && Pref.showRefreshFAB ? 140 : 64),
           child: BbFoldedFloatingPill(onRestore: _restoreFoldedItem),
         ),
       ],
@@ -99,12 +98,12 @@ class _RcmdPageState extends State<RcmdPage>
         Pref.bbProAutoInspect &&
         Pref.bbProCardBadgeStyle == BbCardBadgeStyle.bottomBar;
     return SliverGridDelegateWithExtentAndRatio(
-      mainAxisSpacing: Style.cardSpace,
-      crossAxisSpacing: Style.cardSpace,
+      mainAxisSpacing: 6,
+      crossAxisSpacing: 6,
       maxCrossAxisExtent: Pref.recommendCardWidth,
       childAspectRatio: Style.aspectRatio,
       mainAxisExtent: MediaQuery.textScalerOf(context).scale(
-        showBottomBar ? 114 : 90,
+        showBottomBar ? 90 : 66,
       ),
     );
   }
