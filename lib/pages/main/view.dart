@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
 
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/floating_navigation_bar.dart';
@@ -169,36 +170,50 @@ class _MainAppState extends PopScopeState<MainApp>
         );
       } else if (_mainController.enableMYBar) {
         final isDark = _colorScheme.brightness == Brightness.dark;
-        bottomNav = DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(
+        bottomNav = ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
                 color: isDark
-                    ? _colorScheme.outline.withValues(alpha: 0.14)
-                    : const Color(0xFFE7E8EA),
-                width: 0.5,
+                    ? const Color(0xD4101216)
+                    : const Color(0xD9FFFFFF),
+                border: Border(
+                  top: BorderSide(
+                    color: isDark
+                        ? const Color(0xFF262930)
+                        : const Color(0xFFE5E6EB),
+                    width: 0.5,
+                  ),
+                ),
               ),
-            ),
-          ),
-          child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.15,
-            child: Obx(
-              () => NavigationBar(
-                height: 54,
-                indicatorColor: Colors.transparent,
-                surfaceTintColor: Colors.transparent,
-                maintainBottomViewPadding: true,
-                onDestinationSelected: _mainController.setIndex,
-                selectedIndex: _mainController.selectedIndex.value,
-                destinations: _mainController.navigationBars
-                    .map(
-                      (e) => NavigationDestination(
-                        label: e.label,
-                        icon: _buildIcon(type: e),
-                        selectedIcon: _buildIcon(type: e, selected: true),
-                      ),
-                    )
-                    .toList(),
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.15,
+                child: Obx(
+                  () => NavigationBar(
+                    height: 52,
+                    backgroundColor: Colors.transparent,
+                    indicatorColor: Colors.transparent,
+                    surfaceTintColor: Colors.transparent,
+                    labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+                    maintainBottomViewPadding: true,
+                    onDestinationSelected: _mainController.setIndex,
+                    selectedIndex: _mainController.selectedIndex.value,
+                    destinations: _mainController.navigationBars
+                        .map(
+                          (e) => NavigationDestination(
+                            label: e.label,
+                            icon: _buildIcon(type: e),
+                            selectedIcon: _buildIcon(
+                              type: e,
+                              selected: true,
+                              showActiveDot: true,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
               ),
             ),
           ),
@@ -403,9 +418,13 @@ class _MainAppState extends PopScopeState<MainApp>
     return child;
   }
 
-  Widget _buildIcon({required NavigationBarType type, bool selected = false}) {
-    final icon = selected ? type.selectIcon : type.icon;
-    return type == .dynamics
+  Widget _buildIcon({
+    required NavigationBarType type,
+    bool selected = false,
+    bool showActiveDot = false,
+  }) {
+    final baseIcon = selected ? type.selectIcon : type.icon;
+    final iconWidget = type == .dynamics
         ? Obx(
             () {
               final dynCount = _mainController.dynCount.value;
@@ -415,11 +434,26 @@ class _MainAppState extends PopScopeState<MainApp>
                     ? Text(dynCount.toString())
                     : null,
                 padding: const .symmetric(horizontal: 6),
-                child: icon,
+                child: baseIcon,
               );
             },
           )
-        : icon;
+        : baseIcon;
+    if (!showActiveDot) return iconWidget;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        iconWidget,
+        const SizedBox(height: 3),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            color: Color(0xFFE86A8D),
+            shape: BoxShape.circle,
+          ),
+          child: SizedBox(width: 4, height: 4),
+        ),
+      ],
+    );
   }
 
   Widget userAndSearchVertical() {

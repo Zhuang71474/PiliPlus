@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show FontFeature;
 
 import 'package:PiliPlus/bb_pro/inspect_service.dart';
 import 'package:PiliPlus/bb_pro/quality_analyzer.dart';
@@ -74,44 +75,19 @@ _BbToneColors _verdictColors(
   }
 }
 
-_BbToneColors _overlayBadgeColors(
+Color _editorialStatusDotColor(
   BbVerdict verdict, {
   bool lowWarn = false,
 }) {
   switch (verdict) {
     case BbVerdict.highValue:
-      return const _BbToneColors(
-        Color(0xDB059669),
-        Color(0xFFFFFFFF),
-        Color(0x886EE7B7),
-      );
     case BbVerdict.highSave:
-      return const _BbToneColors(
-        Color(0xDB2563EB),
-        Color(0xFFFFFFFF),
-        Color(0x6693C5FD),
-      );
+      return const Color(0xFFE5B567);
     case BbVerdict.aiWarn:
-      return const _BbToneColors(
-        Color(0xE0DC2626),
-        Color(0xFFFFFFFF),
-        Color(0x66FCA5A5),
-      );
     case BbVerdict.lowTrust:
-      return const _BbToneColors(
-        Color(0xE0B45309),
-        Color(0xFFFFFFFF),
-        Color(0x66FCD34D),
-      );
+      return const Color(0xFFE07A5F);
     case BbVerdict.normal:
-      if (lowWarn) {
-        return const _BbToneColors(
-          Color(0xD9B45309),
-          Color(0xFFFFFFFF),
-          Color(0x66FCD34D),
-        );
-      }
-      return const _BbToneColors(Color(0x88000000), Color(0xE8FFFFFF));
+      return lowWarn ? const Color(0xFFE07A5F) : const Color(0xFFA1A7B3);
   }
 }
 
@@ -368,15 +344,19 @@ class _BbCompactInspectBarState extends State<BbCompactInspectBar> {
 
   Widget _buildCoverBadge(BuildContext context, BbInspectEntry entry) {
     final s = entry.summary;
-    final colors = _overlayBadgeColors(
+    final dotColor = _editorialStatusDotColor(
       s.verdict,
       lowWarn: s.showLowScoreWarn,
     );
-    final showMetric =
-        s.verdict == BbVerdict.highValue || s.verdict == BbVerdict.highSave;
-    final badgeText = showMetric
-        ? '${s.primaryText} · ${s.metricText}'
-        : s.primaryText;
+    final String badgeText;
+    if (s.verdict == BbVerdict.aiWarn) {
+      badgeText = 'AI';
+    } else if (s.verdict == BbVerdict.lowTrust &&
+        entry.report.promoHit.isNotEmpty) {
+      badgeText = '广';
+    } else {
+      badgeText = '${s.score}';
+    }
 
     return GestureDetector(
       key: ValueKey('ready_${widget.bvid}'),
@@ -384,48 +364,46 @@ class _BbCompactInspectBarState extends State<BbCompactInspectBar> {
       onTap: () => _openDeepSheet(context, entry),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.bg,
-          borderRadius: const BorderRadius.all(Radius.circular(3.5)),
-          border: colors.border != null
-              ? Border.all(color: colors.border!, width: 0.6)
-              : null,
+          color: const Color(0xB814161A),
+          borderRadius: const BorderRadius.all(Radius.circular(10)),
+          border: Border.all(
+            color: const Color(0x33FFFFFF),
+            width: 0.5,
+          ),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Flexible(
-                child: Text(
-                  badgeText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10,
-                    height: 1.1,
-                    fontWeight: FontWeight.w600,
-                    color: colors.fg,
-                  ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+                child: const SizedBox(width: 5, height: 5),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                badgeText,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  height: 1.1,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
               if (s.showAiExemptTag) ...[
                 const SizedBox(width: 3),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Color(0xEEEF4444),
-                    borderRadius: BorderRadius.all(Radius.circular(3)),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 3, vertical: 0.5),
-                    child: Text(
-                      'AI',
-                      style: TextStyle(
-                        fontSize: 8.5,
-                        height: 1.1,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFFFFFFFF),
-                      ),
-                    ),
+                const Text(
+                  'AI',
+                  style: TextStyle(
+                    fontSize: 9,
+                    height: 1.1,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFE07A5F),
                   ),
                 ),
               ],
@@ -1323,25 +1301,17 @@ class BbFoldedFloatingPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = ColorScheme.of(context);
-    final isDark = cs.brightness == Brightness.dark;
-    final fgColor = isDark ? cs.onSurfaceVariant : const Color(0xFF61666D);
     return ValueListenableBuilder<List<BbFoldedItem>>(
       valueListenable: BbInspectService.instance.foldedItems,
       builder: (context, items, _) {
         if (items.isEmpty) return const SizedBox.shrink();
         return Material(
-          elevation: 1,
-          shadowColor: Colors.black26,
-          color: isDark
-              ? cs.surfaceContainerHigh.withValues(alpha: 0.8)
-              : Colors.white.withValues(alpha: 0.86),
-          shape: StadiumBorder(
+          elevation: 0,
+          color: const Color(0xB814161A),
+          shape: const StadiumBorder(
             side: BorderSide(
-              color: isDark
-                  ? cs.outline.withValues(alpha: 0.22)
-                  : const Color(0xFFDCDFE4),
-              width: 0.6,
+              color: Color(0x33FFFFFF),
+              width: 0.5,
             ),
           ),
           clipBehavior: Clip.antiAlias,
@@ -1349,25 +1319,28 @@ class BbFoldedFloatingPill extends StatelessWidget {
             onTap: () => _showFoldedSheet(context, onRestore),
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 4,
+                horizontal: 9,
+                vertical: 4.5,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.filter_alt_outlined,
-                    size: 12,
-                    color: cs.primary,
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Color(0xFFE07A5F),
+                      shape: BoxShape.circle,
+                    ),
+                    child: SizedBox(width: 5, height: 5),
                   ),
-                  const SizedBox(width: 3),
+                  const SizedBox(width: 5),
                   Text(
                     '筛除 ${items.length}',
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 10.5,
-                      height: 1.15,
+                      height: 1.1,
                       fontWeight: FontWeight.w600,
-                      color: fgColor,
+                      color: Colors.white,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],

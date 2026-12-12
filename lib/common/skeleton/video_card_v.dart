@@ -18,7 +18,7 @@ class VideoCardVSkeleton extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: color,
-              borderRadius: const .vertical(top: .circular(6)),
+              borderRadius: const .vertical(top: .circular(8)),
             ),
           ),
         ),

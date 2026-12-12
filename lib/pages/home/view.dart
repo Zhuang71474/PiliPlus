@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/custom_height_widget.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
@@ -41,70 +43,74 @@ class _HomePageState extends CommonPageState<HomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isDark = _colorScheme.brightness == Brightness.dark;
-    final headerBg = isDark ? _colorScheme.surface : Colors.white;
+    final glassBg =
+        isDark ? const Color(0xD4101216) : const Color(0xD9FFFFFF);
+    final hairlineColor =
+        isDark ? const Color(0xFF262930) : const Color(0xFFE5E6EB);
     Widget tabBar;
     if (_homeController.tabs.length > 1) {
-      tabBar = DecoratedBox(
-        decoration: BoxDecoration(
-          color: headerBg,
-          border: Border(
-            bottom: BorderSide(
-              color: isDark
-                  ? _colorScheme.outline.withValues(alpha: 0.12)
-                  : const Color(0xFFE7E8EA),
-              width: 0.5,
-            ),
+      tabBar = SizedBox(
+        height: 36,
+        width: double.infinity,
+        child: TabBar(
+          controller: _homeController.tabController,
+          tabs: _homeController.tabs.map((e) => Tab(text: e.label)).toList(),
+          isScrollable: true,
+          dividerColor: Colors.transparent,
+          dividerHeight: 0,
+          indicator: const _EditorialPillTabIndicator(
+            color: Color(0xFFE86A8D),
+            width: 14,
+            height: 2.5,
           ),
-        ),
-        child: SizedBox(
-          height: 36,
-          width: double.infinity,
-          child: TabBar(
-            controller: _homeController.tabController,
-            tabs: _homeController.tabs.map((e) => Tab(text: e.label)).toList(),
-            isScrollable: true,
-            dividerColor: Colors.transparent,
-            dividerHeight: 0,
-            indicatorWeight: 2.5,
-            indicatorSize: TabBarIndicatorSize.label,
-            labelPadding: const .symmetric(horizontal: 12),
-            labelStyle: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-            unselectedLabelStyle: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.normal,
-            ),
-            splashBorderRadius: Style.mdRadius,
-            tabAlignment: TabAlignment.center,
-            onTap: (_) {
-              feedBack();
-              if (!_homeController.tabController.indexIsChanging) {
-                _homeController.animateToTop();
-              }
-            },
+          indicatorSize: TabBarIndicatorSize.label,
+          labelPadding: const .symmetric(horizontal: 12),
+          labelStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
           ),
+          unselectedLabelStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.normal,
+          ),
+          splashBorderRadius: Style.mdRadius,
+          tabAlignment: TabAlignment.center,
+          onTap: (_) {
+            feedBack();
+            if (!_homeController.tabController.indexIsChanging) {
+              _homeController.animateToTop();
+            }
+          },
         ),
       );
-      if (_homeController.hideTopBar &&
-          _mainController.barHideType == .instant) {
-        tabBar = Material(
-          color: headerBg,
-          child: tabBar,
-        );
-      }
     } else {
       tabBar = const SizedBox(height: 4);
     }
+    final header = ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: glassBg,
+            border: Border(
+              bottom: BorderSide(color: hairlineColor, width: 0.5),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!_mainController.useSideBar &&
+                  MediaQuery.isPortraitOf(context))
+                customAppBar(),
+              tabBar,
+            ],
+          ),
+        ),
+      ),
+    );
     return Column(
       children: [
-        if (!_mainController.useSideBar && MediaQuery.isPortraitOf(context))
-          Material(
-            color: headerBg,
-            child: customAppBar(),
-          ),
-        tabBar,
+        header,
         Expanded(
           child: onBuild(
             tabBarView(
@@ -176,12 +182,10 @@ class _HomePageState extends CommonPageState<HomePage>
         height: 34,
         child: Material(
           borderRadius: borderRadius,
-          color: isDark
-              ? _colorScheme.onSecondaryContainer.withValues(alpha: 0.08)
-              : const Color(0xFFF1F2F3),
+          color: isDark ? const Color(0xFF1C1F26) : const Color(0xFFECEEF2),
           child: InkWell(
             borderRadius: borderRadius,
-            splashColor: _colorScheme.primary.withValues(alpha: 0.14),
+            splashColor: _colorScheme.primary.withValues(alpha: 0.08),
             onTap: () => Get.toNamed(
               '/search',
               parameters: _homeController.enableSearchWord
@@ -191,10 +195,10 @@ class _HomePageState extends CommonPageState<HomePage>
             child: Row(
               children: [
                 const SizedBox(width: 11),
-                Icon(
+                const Icon(
                   Icons.search_outlined,
-                  size: 18,
-                  color: _colorScheme.outline,
+                  size: 17,
+                  color: Color(0xFF8A8F99),
                   semanticLabel: '搜索',
                 ),
                 const SizedBox(width: 7),
@@ -204,9 +208,9 @@ class _HomePageState extends CommonPageState<HomePage>
                       _homeController.defaultSearch.value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 13,
-                        color: _colorScheme.outline,
+                        color: Color(0xFF8A8F99),
                       ),
                     ),
                   ),
@@ -332,4 +336,45 @@ Widget msgBadge(MainController mainController) {
       return const SizedBox.shrink();
     },
   );
+}
+
+class _EditorialPillTabIndicator extends Decoration {
+  final Color color;
+  final double width;
+  final double height;
+
+  const _EditorialPillTabIndicator({
+    required this.color,
+    this.width = 14,
+    this.height = 2.5,
+  });
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _EditorialPillPainter(color: color, width: width, height: height);
+}
+
+class _EditorialPillPainter extends BoxPainter {
+  final Color color;
+  final double width;
+  final double height;
+
+  _EditorialPillPainter({
+    required this.color,
+    required this.width,
+    required this.height,
+  });
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final size = configuration.size;
+    if (size == null) return;
+    final left = offset.dx + (size.width - width) / 2;
+    final top = offset.dy + size.height - height - 2;
+    final rrect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(left, top, width, height),
+      Radius.circular(height / 2),
+    );
+    canvas.drawRRect(rrect, Paint()..color = color);
+  }
 }

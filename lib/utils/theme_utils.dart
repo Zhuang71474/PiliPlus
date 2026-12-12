@@ -7,9 +7,15 @@ import 'package:flutter/foundation.dart' show PlatformDispatcher;
 import 'package:material_ui/material_ui.dart';
 
 abstract final class ThemeUtils {
-  static const Color biliPink = Color(0xFFFB7299);
-  static const Color biliLightBg = Color(0xFFF1F2F3);
-  static const Color biliMutedText = Color(0xFF61666D);
+  static const Color editorialObsidian = Color(0xFF18191C);
+  static const Color editorialChampagne = Color(0xFFC59B5F);
+  static const Color editorialSoftRose = Color(0xFFE86A8D);
+  static const Color editorialLightBg = Color(0xFFF5F5F7);
+  static const Color editorialLightHairline = Color(0xFFE5E6EB);
+  static const Color editorialDarkBg = Color(0xFF0B0C0E);
+  static const Color editorialDarkCard = Color(0xFF14161A);
+  static const Color editorialDarkHairline = Color(0xFF262930);
+  static const Color editorialMutedText = Color(0xFF8A8F99);
 
   static late ThemeData lightTheme;
 
@@ -63,29 +69,48 @@ abstract final class ThemeUtils {
 
     final effectiveScheme = isDark
         ? colorScheme.copyWith(
-            primary: biliPink,
+            primary: const Color(0xFFF0F2F5),
+            onPrimary: editorialObsidian,
+            secondary: editorialChampagne,
+            surface: editorialDarkBg,
+            onSurface: const Color(0xFFF0F2F5),
+            onSurfaceVariant: editorialMutedText,
+            outline: editorialMutedText,
+            outlineVariant: editorialDarkHairline,
+            surfaceContainerLowest: editorialDarkBg,
+            surfaceContainerLow: editorialDarkCard,
+            surfaceContainer: editorialDarkCard,
+            surfaceContainerHigh: const Color(0xFF1C1F26),
+            surfaceContainerHighest: const Color(0xFF232730),
             surfaceTint: Colors.transparent,
           )
         : colorScheme.copyWith(
-            primary: biliPink,
+            primary: editorialObsidian,
             onPrimary: Colors.white,
-            surface: biliLightBg,
+            secondary: editorialChampagne,
+            surface: editorialLightBg,
+            onSurface: editorialObsidian,
+            onSurfaceVariant: editorialMutedText,
+            outline: editorialMutedText,
+            outlineVariant: editorialLightHairline,
             surfaceContainerLowest: Colors.white,
             surfaceContainerLow: Colors.white,
             surfaceContainer: Colors.white,
-            surfaceContainerHigh: const Color(0xFFF6F7F8),
-            surfaceContainerHighest: const Color(0xFFECEEF0),
+            surfaceContainerHigh: const Color(0xFFECEEF2),
+            surfaceContainerHighest: const Color(0xFFE5E6EB),
             surfaceTint: Colors.transparent,
           );
-    final surfaceWhiteOrDark = isDark ? effectiveScheme.surface : Colors.white;
-    final unselectedNavColor =
-        isDark ? effectiveScheme.onSurfaceVariant : biliMutedText;
+    final surfaceCardColor = isDark ? editorialDarkCard : Colors.white;
+    final hairlineColor =
+        isDark ? editorialDarkHairline : editorialLightHairline;
+    final activeNavColor = isDark ? const Color(0xFFF0F2F5) : editorialObsidian;
+    final unselectedNavColor = editorialMutedText;
 
     final theme = ThemeData(
       useMaterial3: true,
       colorScheme: effectiveScheme,
-      canvasColor: isDark ? effectiveScheme.surface : biliLightBg,
-      scaffoldBackgroundColor: isDark ? effectiveScheme.surface : biliLightBg,
+      canvasColor: isDark ? editorialDarkBg : editorialLightBg,
+      scaffoldBackgroundColor: isDark ? editorialDarkBg : editorialLightBg,
       fontFamily: fontFamily,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
@@ -93,7 +118,7 @@ abstract final class ThemeUtils {
         titleSpacing: 0,
         centerTitle: false,
         scrolledUnderElevation: 0,
-        backgroundColor: surfaceWhiteOrDark,
+        backgroundColor: surfaceCardColor,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: TextStyle(
           fontSize: 16,
@@ -103,65 +128,72 @@ abstract final class ThemeUtils {
         ),
       ),
       tabBarTheme: TabBarThemeData(
-        indicatorColor: biliPink,
-        labelColor: biliPink,
+        indicatorColor: editorialSoftRose,
+        labelColor: activeNavColor,
         unselectedLabelColor: unselectedNavColor,
         dividerColor: Colors.transparent,
         indicatorSize: TabBarIndicatorSize.label,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 54,
-        backgroundColor: surfaceWhiteOrDark,
+        height: 52,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         indicatorColor: Colors.transparent,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: selected ? biliPink : unselectedNavColor,
+            color: selected ? activeNavColor : unselectedNavColor,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontSize: 11,
+            fontSize: 10.5,
             height: 1.1,
             fontFamily: fontFamily,
             fontWeight: selected ? FontWeight.w600 : fontWeight,
-            color: selected ? biliPink : unselectedNavColor,
+            color: selected ? activeNavColor : unselectedNavColor,
           );
         }),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: surfaceWhiteOrDark,
-        selectedItemColor: biliPink,
+        backgroundColor: surfaceCardColor,
+        selectedItemColor: activeNavColor,
         unselectedItemColor: unselectedNavColor,
+        showSelectedLabels: false,
+        showUnselectedLabels: false,
         elevation: 0,
       ),
       snackBarTheme: SnackBarThemeData(
         elevation: 20,
-        actionTextColor: effectiveScheme.primary,
+        actionTextColor: editorialChampagne,
         closeIconColor: effectiveScheme.secondary,
-        backgroundColor: effectiveScheme.secondaryContainer,
+        backgroundColor: effectiveScheme.surfaceContainerHigh,
         contentTextStyle: TextStyle(
           fontFamily: fontFamily,
           fontWeight: fontWeight,
-          color: effectiveScheme.onSecondaryContainer,
+          color: effectiveScheme.onSurface,
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: isDark ? effectiveScheme.surfaceContainerHigh : Colors.white,
+        color: isDark ? const Color(0xFF1C1F26) : Colors.white,
         surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(Radius.circular(10)),
+          side: BorderSide(color: hairlineColor, width: 0.5),
+        ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
-        color: isDark ? effectiveScheme.surfaceContainer : Colors.white,
+        color: surfaceCardColor,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-          borderRadius: Style.borderRadius6,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(Radius.circular(8)),
+          side: BorderSide(color: hairlineColor, width: 0.5),
         ),
       ),
       progressIndicatorTheme: isDark
@@ -179,12 +211,12 @@ abstract final class ThemeUtils {
           fontFamily: fontFamily,
           color: effectiveScheme.onSurface,
         ),
-        backgroundColor: surfaceWhiteOrDark,
+        backgroundColor: surfaceCardColor,
         surfaceTintColor: Colors.transparent,
         constraints: const BoxConstraints(minWidth: 280, maxWidth: 420),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: surfaceWhiteOrDark,
+        backgroundColor: surfaceCardColor,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
           borderRadius: Style.bottomSheetRadius,

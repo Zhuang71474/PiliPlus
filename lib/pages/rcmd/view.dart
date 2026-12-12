@@ -37,7 +37,7 @@ class _RcmdPageState extends State<RcmdPage>
     final colorScheme = ColorScheme.of(context);
     final feedChild = Container(
       clipBehavior: .hardEdge,
-      margin: const .symmetric(horizontal: 6),
+      margin: const .symmetric(horizontal: 7),
       child: refreshIndicator(
         key: controller.refreshKey,
         onRefresh: controller.onRefresh,
@@ -46,7 +46,7 @@ class _RcmdPageState extends State<RcmdPage>
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverPadding(
-              padding: const .only(top: 6, bottom: 84),
+              padding: const .only(top: 7, bottom: 84),
               sliver: Obx(
                 () => _buildBody(
                   context,
@@ -101,12 +101,12 @@ class _RcmdPageState extends State<RcmdPage>
       maxScaleFactor: 1.25,
     );
     return SliverGridDelegateWithExtentAndRatio(
-      mainAxisSpacing: 6,
-      crossAxisSpacing: 6,
+      mainAxisSpacing: 7,
+      crossAxisSpacing: 7,
       maxCrossAxisExtent: Pref.recommendCardWidth,
       childAspectRatio: Style.aspectRatio,
       mainAxisExtent: clampedScaler.scale(
-        showBottomBar ? 90 : 66,
+        showBottomBar ? 92 : 68,
       ),
     );
   }
