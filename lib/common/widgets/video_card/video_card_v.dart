@@ -1,5 +1,3 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:PiliPlus/bb_pro/bb_widgets.dart';
 import 'package:PiliPlus/bb_pro/inspect_service.dart';
 import 'package:PiliPlus/bb_pro/quality_analyzer.dart';

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show FontFeature;
 
 import 'package:PiliPlus/bb_pro/inspect_service.dart';
 import 'package:PiliPlus/bb_pro/quality_analyzer.dart';
@@ -15,9 +14,8 @@ import 'package:material_ui/material_ui.dart';
 class _BbToneColors {
   final Color bg;
   final Color fg;
-  final Color? border;
 
-  const _BbToneColors(this.bg, this.fg, [this.border]);
+  const _BbToneColors(this.bg, this.fg);
 }
 
 String _displayVerdictLabel(BbEngagementReport report, V2ScoreResult v2) {
