@@ -2,38 +2,33 @@ import 'dart:math' as math;
 
 import 'package:PiliPlus/bb_pro/v2_partition_tables.dart';
 
-const String v2ModelVersion = 'v2';
-const double v2Intercept = 59.218781618694265;
+const String v2ModelVersion = 'v3';
+const double v2Intercept = 59.28086822830403;
 const double v2ZClip = 6.0;
 const double v2WilsonZ = 1.96;
 const double v2WilsonNewHours = 24.0;
 const double descAigcPenalty = 12.0;
 const double shortTemplateTalkPenalty = 5.0;
 
+// V3-D (alpha=100): 7 low-collinearity features with monotonic Ridge regularization
 const List<String> v2FeatureOrder = [
   'coin_rate',
-  'fav_rate',
   'coin_like_ratio',
   'reply_like_ratio',
-  'like_rate',
   'share_rate',
   'log1p_view',
-  'quality_note',
   'log1p_fav_like',
   'log1p_duration_sec',
 ];
 
 const Map<String, double> v2Weights = {
-  'coin_rate': 1.0609706809048192,
-  'fav_rate': -0.5874693225256176,
-  'coin_like_ratio': 4.000000000000001,
-  'reply_like_ratio': -1.1137709772774855,
-  'like_rate': -0.15532847260770685,
-  'share_rate': -0.21471039421471275,
-  'log1p_view': 1.7816878159424778,
-  'quality_note': -0.47459905471722325,
-  'log1p_fav_like': -0.9999999999999998,
-  'log1p_duration_sec': 4.000000000000001,
+  'coin_rate': 0.962325670875044,
+  'coin_like_ratio': 3.6902882724436017,
+  'reply_like_ratio': -0.9981758039502371,
+  'share_rate': 0.0,
+  'log1p_view': 1.8178167787685924,
+  'log1p_fav_like': 0.0,
+  'log1p_duration_sec': 3.9529466935052615,
 };
 
 class V2NormStat {
@@ -46,109 +41,86 @@ class V2NormStat {
   });
 }
 
+// Empirical Bayes shrunk category normalization stats (shrink_k = 15, V3-D 7-feature order)
 const Map<String, V2NormStat> v2NormStats = {
   'global': V2NormStat(
     mean: [
       0.00541735008089682,
-      0.025568908424318162,
-      0.1360632640904952,
+      0.13606326409049518,
       0.15060636246448877,
-      0.04007723657559348,
       0.004284698357818949,
       10.91807956731006,
-      0.013422818791946308,
       0.46246117127527353,
       6.06735030833494,
     ],
     scale: [
       0.008697457603058636,
-      0.03317478105133496,
       0.09589209316938888,
       0.14654406109003962,
-      0.03203691057393016,
       0.005242196030452498,
       2.104254803990786,
-      0.11507669932538453,
       0.34848975092106815,
       0.759045985710938,
     ],
   ),
   'knowledge': V2NormStat(
     mean: [
-      0.005535883957354589,
-      0.040025225477981145,
-      0.1379278111739204,
-      0.1296642428280181,
-      0.04599328006648219,
-      0.005401386231430697,
-      10.871623162569906,
-      0.013422818791946308,
-      0.5871567333596334,
-      6.235869040363477,
+      0.005511456731844876,
+      0.13984580526687584,
+      0.13920712055513967,
+      0.005137272620485112,
+      10.864868074202494,
+      0.5677872189527241,
+      6.204586773803684,
     ],
     scale: [
-      0.005989481436770045,
-      0.042826154750481314,
-      0.09174881903456365,
-      0.11921620777363333,
-      0.02559438227764118,
-      0.004870811343741467,
-      2.0442149571147716,
-      0.11507669932538453,
-      0.35414616381177394,
-      0.8259635139511295,
+      0.006599603731315142,
+      0.09403278172814845,
+      0.13221104971982742,
+      0.004925212582107322,
+      2.047391845041165,
+      0.35452748387672484,
+      0.8073901151339714,
     ],
   ),
   'tech_commentary': V2NormStat(
     mean: [
-      0.0031642554040396177,
-      0.02835773813833607,
-      0.17733665464091242,
-      0.23563900059917497,
-      0.021826483926408128,
-      0.004102483119346946,
-      7.8101191091904845,
-      0.013422818791946308,
-      0.7513481926027407,
-      5.794214841307146,
+      0.004773608744651905,
+      0.1478556613906144,
+      0.17490140193154197,
+      0.004232636861112663,
+      10.030090864990182,
+      0.5450003202259784,
+      5.989311603469856,
     ],
     scale: [
-      0.003245625134507843,
-      0.02272435081290574,
-      0.12961696688350535,
-      0.22427102282270098,
-      0.010839977403722207,
-      0.00324222761409263,
-      1.586685956231521,
-      0.11507669932538453,
-      0.4164041082908075,
-      0.813184885870386,
+      0.0075526438966999265,
+      0.10662188456020864,
+      0.17236621833414012,
+      0.00475735784881286,
+      1.9703004139324316,
+      0.3691709428451164,
+      0.7749003032036271,
     ],
   ),
   'entertainment': V2NormStat(
     mean: [
-      0.005687126771575191,
-      0.014538260611174603,
-      0.13190208803048314,
-      0.1716880938367184,
-      0.03756318560829303,
-      0.0038295722725727043,
-      11.100104359155377,
-      0.013422818791946308,
-      0.3374157415804801,
-      5.996438776529709,
+      0.005483837906316175,
+      0.13082560559871226,
+      0.15382585077023248,
+      0.0036732520603809686,
+      11.143401584765765,
+      0.3682399351910865,
+      5.983555816564424,
     ],
     scale: [
-      0.011231517282158973,
-      0.020019867796590412,
-      0.08728430240240159,
-      0.1558305574769443,
-      0.038763306662426715,
-      0.005953169485534137,
-      1.9224906748334536,
-      0.11507669932538453,
-      0.27098958917828453,
-      0.6958749913575047,
+      0.01013217526923618,
+      0.09406982877352855,
+      0.14865075341626113,
+      0.0054536007384529085,
+      2.0181540767229205,
+      0.29930813865825884,
+      0.6969369044591519,
     ],
   ),
 };
@@ -254,6 +226,7 @@ class V2ScoreInput {
 class V2ScoreFlags {
   final bool enoughEvidence;
   final bool isProtected;
+  final bool protectedShortClip;
   final bool lowEngagement;
   final bool mass;
   final bool promo;
@@ -270,6 +243,7 @@ class V2ScoreFlags {
   const V2ScoreFlags({
     required this.enoughEvidence,
     required this.isProtected,
+    this.protectedShortClip = false,
     required this.lowEngagement,
     required this.mass,
     required this.promo,
@@ -363,6 +337,8 @@ String _safeSlice(String text, int maxLen) {
   return text.length > maxLen ? text.substring(0, maxLen) : text;
 }
 
+const Set<String> _genericLegacyTnames = {'日常', '搞笑', '生活', '综合', '其他'};
+
 String resolveTname(
   String? rawTname, [
   int? tid,
@@ -370,18 +346,18 @@ String resolveTname(
   int? tidV2,
 ]) {
   final t1 = (rawTname ?? '').trim();
-  if (t1.isNotEmpty) return t1;
-  if (tid != null) {
-    final legacy = legacyTidToTname[tid];
-    if (legacy != null) return legacy;
-  }
+  final legacyName = t1.isNotEmpty
+      ? t1
+      : (tid != null ? (legacyTidToTname[tid] ?? '') : '');
   final t2 = (rawTnameV2 ?? '').trim();
-  if (t2.isNotEmpty) return t2;
-  if (tidV2 != null) {
-    final v2Name = tidV2ToTname[tidV2];
-    if (v2Name != null) return v2Name;
+  final v2Name = t2.isNotEmpty
+      ? t2
+      : (tidV2 != null ? (tidV2ToTname[tidV2] ?? '') : '');
+  if (legacyName.isNotEmpty &&
+      (!_genericLegacyTnames.contains(legacyName) || v2Name.isEmpty)) {
+    return legacyName;
   }
-  return '';
+  return v2Name.isNotEmpty ? v2Name : legacyName;
 }
 
 String resolveCategoryGroup(
@@ -557,12 +533,17 @@ V2ScoreResult scoreVideoV2(V2ScoreInput input) {
   final rawCoinRate = coin / math.max(view, 1.0);
   final rawCoinLikeRatio = like > 0.0 ? coin / like : 0.0;
   final enoughEvidence =
-      view >= V2RiskRules.minEvidenceView &&
-      like >= V2RiskRules.minEvidenceLike;
+      (view >= V2RiskRules.minEvidenceView &&
+          like >= V2RiskRules.minEvidenceLike) ||
+      (view >= 5000.0 &&
+          like < V2RiskRules.minEvidenceLike &&
+          coin == 0.0);
   final isProtected =
       enoughEvidence &&
       (rawFavRate >= V2RiskRules.highEngagementFavRate ||
           rawCoinRate >= V2RiskRules.highEngagementCoinRate);
+  final isProtectedShortClip =
+      isProtected && durationSec > 0.0 && durationSec < 90.0;
   final lowEngagement =
       enoughEvidence &&
       rawFavRate < V2RiskRules.lowEngagementFavRate &&
@@ -603,9 +584,12 @@ V2ScoreResult scoreVideoV2(V2ScoreInput input) {
       hardRisk ||
       combined ||
       descAigcHit.isNotEmpty ||
-      finalScore < V2RiskRules.lowTierBelow;
+      (finalScore < V2RiskRules.lowTierBelow && !isProtectedShortClip);
   final warned =
-      lowTier || promo || fanView || finalScore < V2RiskRules.riskBelow;
+      lowTier ||
+      promo ||
+      fanView ||
+      (finalScore < V2RiskRules.riskBelow && !isProtectedShortClip);
 
   return V2ScoreResult(
     version: v2ModelVersion,
@@ -620,6 +604,7 @@ V2ScoreResult scoreVideoV2(V2ScoreInput input) {
     flags: V2ScoreFlags(
       enoughEvidence: enoughEvidence,
       isProtected: isProtected,
+      protectedShortClip: isProtectedShortClip,
       lowEngagement: lowEngagement,
       mass: mass,
       promo: promo,

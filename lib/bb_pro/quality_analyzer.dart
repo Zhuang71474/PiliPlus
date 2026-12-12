@@ -412,7 +412,7 @@ final RegExp _fakeDepthTitleRe = RegExp(
   r'(深度解析|深度拆解|深度剖析|深度揭秘|万字长文|万字解析|一口气看完|全网最全|底层逻辑|背后的真相)',
 );
 final RegExp _aiTutorialOrCritiqueRe = RegExp(
-  r'(教程|入门|教学|实测|测评|部署|安装|开源|怎么用|技巧|原理|体验|对比|指南|实战|工作流|整活放映厅|利益链|产业链|起底|揭秘|揭露|电子泔水|泛滥|吐槽|骗局|行业观察|为什么)',
+  r'(教程|入门|教学|实测|测评|评测|部署|安装|开源|怎么用|技巧|原理|体验|对比|指南|实战|工作流|整活放映厅|利益链|产业链|起底|揭秘|揭露|电子泔水|泛滥|吐槽|骗局|行业观察|行业|聊聊|亏损|商业模式|分析|解读|深度解析|底层逻辑|为什么)',
 );
 final RegExp _aiToolGeneratedRe = RegExp(
   r'(?:豆包|即梦|可灵|海螺|sora|runway|midjourney|通义万相|混元|vidu|pika).{0,6}(?:生成|制作|画的|做的|剪的|剪辑|配音|唱的|翻唱)',
@@ -431,8 +431,16 @@ final RegExp _hardcoreRefRe = RegExp(
   r'(?:github\.com|arxiv\.org|huggingface\.co|gitee\.com|gitlab\.com|readthedocs\.io|docs\.python\.org|developer\.mozilla\.org)',
   caseSensitive: false,
 );
+final RegExp _businessContactPrefixRe = RegExp(
+  r'(?:商务(?:合作|联系|洽谈|咨询)?|合作(?:联系|洽谈|咨询)?|商业合作|广告合作|品牌合作|约稿|投稿)\s*[:：\-—]?\s*$',
+  caseSensitive: false,
+);
+final RegExp _contactTokenRe = RegExp(
+  r'^(?:加[vV微]|vx[:：]?|微信号|企微)$',
+  caseSensitive: false,
+);
 final RegExp _leadGenPromoRe = RegExp(
-  r'(加[vV微]|vx[:：]?|微信号|企微|私信领|评论区领|置顶(?:评论)?(?:领|同款|链接)|同款(?:在置顶|见置顶|链接)|公众号(?:回复|搜).{0,6}领|免费领(?:资料|课|模板|安装包)|进群领|低价课|副业(?:变现|带飞)|限时免费课)',
+  r'(加[vV微]|vx[:：]?|微信号|企微|私信领|私信.{0,6}(?:领|拿|获取|加).{0,8}(?:资料|项目|课程|户型|报价)|评论区领|置顶(?:评论)?(?:领|同款|链接)|同款(?:在置顶|见置顶|链接)|公众号(?:回复|搜).{0,6}领|免费领(?:资料|课|模板|安装包)|进群领|低价课|副业(?:变现|带飞)|限时免费课)',
   caseSensitive: false,
 );
 final RegExp _newsTopicPartitionRe = RegExp(r'(资讯|社会|热点|环球|民生|新闻|时政|法治|法律)');
@@ -625,7 +633,23 @@ bool hasHardcoreReferenceLink(String? desc) {
 String detectLeadGenPromoText(String? text) {
   final raw = (text ?? '').trim();
   if (raw.isEmpty) return '';
-  return _leadGenPromoRe.firstMatch(raw)?.group(1) ?? '';
+  for (final m in _leadGenPromoRe.allMatches(raw)) {
+    final hit = m.group(1) ?? '';
+    if (hit.isEmpty) continue;
+    if (_contactTokenRe.hasMatch(hit)) {
+      final start = math.max(0, m.start - 16);
+      final prefix = raw.substring(start, m.start);
+      if (_businessContactPrefixRe.hasMatch(prefix)) continue;
+    }
+    return hit;
+  }
+  return '';
+}
+
+double _getViewDilutionScale(int viewCount) {
+  final v = math.max(2000, viewCount).toDouble();
+  final logV = math.log(v) / math.ln10;
+  return math.max(0.72, 1.0 - 0.1 * math.max(0.0, logV - 3.3));
 }
 
 /// Evaluate L1 (zero-request feed-stage) enhanced block rules.
@@ -1111,12 +1135,53 @@ BbEngagementReport analyzeEngagementQuality(
       hasHiddenHashtagStuffing ||
       isWateredLowCoin ||
       isLowResonance;
+  final baseV2Score = view > 0
+      ? scoreVideoV2(
+          V2ScoreInput(
+            view: view,
+            like: like,
+            coin: coin,
+            favorite: favorite,
+            reply: reply,
+            share: share,
+            durationSec: durationSec,
+            pubdate: pubdateSec,
+            evaluationEpochSec: nowSec,
+            tname: meta.tname,
+            tid: meta.tid,
+            tnameV2: meta.tnameV2,
+            tidV2: meta.tidV2,
+            title: title,
+            desc: desc,
+          ),
+        ).score
+      : null;
+  final isLowLikeRate =
+      view >= 3000 && likeRatio < 0.015 * _getViewDilutionScale(view);
+  final hasHardComboRisk =
+      promoHit.isNotEmpty ||
+      isWateredLowCoin ||
+      isLowResonance ||
+      isLowLikeRate;
+  final isHighScoreSoftRiskExempt =
+      baseV2Score != null &&
+      baseV2Score >= 60.0 &&
+      (durationSec == 0 || durationSec >= 300) &&
+      !hasHardComboRisk &&
+      !isVertical;
   final isHighCoinAiExempt = qualifiesForAiExemption(
     view: view,
     like: like,
     coin: hasCoin ? coin : null,
   );
-  final isAiExemptByHighCoin = hasOfficialAi && isHighCoinAiExempt;
+  final isQualityLongAiExempt =
+      baseV2Score != null &&
+      baseV2Score >= 60.0 &&
+      durationSec >= 300 &&
+      (hasChapters || hasSubtitle) &&
+      favRatio >= 0.01;
+  final isAiExempt = isHighCoinAiExempt || isQualityLongAiExempt;
+  final isAiExemptByHighCoin = hasOfficialAi && isAiExempt;
 
   BbVerdict verdict = BbVerdict.normal;
   String label = '常规口碑';
@@ -1126,7 +1191,7 @@ BbEngagementReport analyzeEngagementQuality(
   } else if (descAigcHit.isNotEmpty && !isHighCoinAiExempt) {
     verdict = BbVerdict.aiWarn;
     label = '简介AIGC声明';
-  } else if (aiMetaHit.isNotEmpty && !isHighCoinAiExempt) {
+  } else if (aiMetaHit.isNotEmpty && !isAiExempt) {
     verdict = BbVerdict.aiWarn;
     label = '含AI:$aiMetaHit';
   } else if (isControversial && !isStrongReputation) {
@@ -1136,6 +1201,7 @@ BbEngagementReport analyzeEngagementQuality(
     verdict = BbVerdict.lowTrust;
     label = '低币低藏';
   } else if (riskFactors.length >= 2 &&
+      !isHighScoreSoftRiskExempt &&
       (!isStrongReputation || hasHardRiskFactor) &&
       (isVertical ||
           isRepost ||
@@ -1279,6 +1345,7 @@ BbCompactSummary buildCompactSummary(
   final showLowScoreWarn =
       v2.flags.enoughEvidence &&
       v2.score < 50.0 &&
+      !v2.flags.protectedShortClip &&
       effective != BbVerdict.highValue &&
       effective != BbVerdict.aiWarn &&
       effective != BbVerdict.lowTrust;

@@ -29,7 +29,8 @@ String _displayVerdictLabel(BbEngagementReport report, V2ScoreResult v2) {
   }
   if (effective == BbVerdict.normal &&
       v2.flags.enoughEvidence &&
-      v2.score < 50.0) {
+      v2.score < 50.0 &&
+      !v2.flags.protectedShortClip) {
     return '口碑偏低';
   }
   return report.label;
@@ -465,6 +466,7 @@ class _BbPlayQualityBarState extends State<BbPlayQualityBar> {
     final lowWarn =
         v2.flags.enoughEvidence &&
         v2.score < 50.0 &&
+        !v2.flags.protectedShortClip &&
         effective == BbVerdict.normal;
     final colors = _verdictColors(context, effective, lowWarn: lowWarn);
     final cs = ColorScheme.of(context);

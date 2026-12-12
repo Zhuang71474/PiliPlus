@@ -121,6 +121,11 @@ void main() {
       '$name isProtected',
     );
     _checkEq(
+      prodRes.flags.protectedShortClip,
+      exp['protectedShortClip'] ?? false,
+      '$name protectedShortClip',
+    );
+    _checkEq(
       prodRes.flags.lowEngagement,
       exp['lowEngagement'],
       '$name lowEngagement',
@@ -282,6 +287,94 @@ void main() {
       '整理如下完整笔记：\n01:20 第一部分背景介绍非常详细\n05:45 第二部分原理解析与对比总结\n12:10 第三部分结论与实操建议',
     ),
     'quality note comment',
+  );
+
+  // 8. V3-D model version & Holdout v2 rule fixes
+  _checkEq(v2ModelVersion, 'v3', 'model version is v3');
+  _checkEq(
+    detectLeadGenPromoText('全网中文最好的韩国人up主 商务vx：arsenalfv'),
+    '',
+    'business contact 商务vx exempt',
+  );
+  _checkEq(
+    detectLeadGenPromoText('正经社科频道 商务合作v：YEJUNXshi'),
+    '',
+    'business contact 商务合作v exempt',
+  );
+  _checkEq(
+    detectLeadGenPromoText('上海主城区好房子，首付90万起，私信66拿项目资料。'),
+    '私信66拿项目资料',
+    'real-estate DM lead-gen caught',
+  );
+  _checkEq(
+    detectAiProductionSignal(
+      '不许重生逆袭了！短剧团队几乎全面亏损，聊聊AI短剧行业底层逻辑',
+      '短剧 AI AI短剧 行业 底层逻辑',
+    ),
+    '',
+    'AI industry analysis exempt',
+  );
+  _checkEq(resolveTname('日常', 21, '', 2088), '社会观察', 'tid_v2 overrides 日常');
+  _checkEq(resolveTname('搞笑', 138, '', 2207), '梗百科', 'tid_v2 2207 mapped');
+  _checkEq(
+    resolveCategoryGroup('搞笑', 138, '', 2207),
+    'entertainment',
+    'tid_v2 2207 entertainment group',
+  );
+
+  final mrBeastReport = analyzeEngagementQuality(
+    const BbEngagementStat(
+      view: 215937,
+      like: 7002,
+      coin: 794,
+      favorite: 1990,
+      danmaku: 1200,
+      reply: 496,
+      share: 342,
+    ),
+    const BbEngagementMeta(
+      title: '在GTA6里赚多少钱我都兑现，前提是不能违法',
+      desc: '挑战 #GTA6 #MrBeast #挑战 #游戏 #实况',
+      tname: '单机游戏',
+      tid: 17,
+      tidV2: 2079,
+      durationSec: 2501,
+      copyright: 3,
+      uid: '3707039702321329',
+    ),
+  );
+  _checkEq(
+    mrBeastReport.verdict,
+    BbVerdict.normal,
+    '70-score long video with 新号+藏标签 protected from lowTrust',
+  );
+
+  final scienceAiReport = analyzeEngagementQuality(
+    const BbEngagementStat(
+      view: 1653842,
+      like: 30306,
+      coin: 3785,
+      favorite: 18143,
+      danmaku: 1985,
+      reply: 6765,
+      share: 3639,
+    ),
+    const BbEngagementMeta(
+      title: '扛过零下20℃，怎么栽在了南方的冬天？',
+      desc: '00:00 序 00:48 一 · 湿空气背了黑锅 01:53 二 · 破甲黑手',
+      tname: '科学科普',
+      tid: 201,
+      tidV2: 2094,
+      argueMsg: '内容疑似包含AI生成内容',
+      durationSec: 639,
+      hasSubtitle: true,
+      uid: '428870',
+    ),
+  );
+  _check(
+    scienceAiReport.isAiExemptByHighCoin &&
+        scienceAiReport.verdict != BbVerdict.aiWarn,
+    'high-craft long science video exempt from aiWarn',
   );
 
   stdout.writeln('bb_pro verification: $_passed passed, $_failed failed');

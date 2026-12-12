@@ -343,6 +343,7 @@ const Map<String, String> v2PartitionMap = {
   '学生vlog': 'entertainment',
   '职业vlog': 'entertainment',
   '其他vlog': 'entertainment',
+  '梗百科': 'entertainment',
 };
 
 const Map<int, String> legacyTidToTname = {
@@ -734,4 +735,5 @@ const Map<int, String> tidV2ToTname = {
   2203: '生活技能',
   2204: '办事流程',
   2205: '婚嫁',
+  2207: '梗百科',
 };
